@@ -91,10 +91,62 @@ function flowChart() {
     ${down(86, 256, 70)}${down(254, 256, 70)}${box(2, 326, 164, 'Fan gate', 'Critical + better air')}${box(174, 326, 164, 'Alert', 'lamps, buzzer, MQTT')}</svg>`;
 }
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+const CODE_PARTS = [
+  ['Load sessions', 'def load(', 'def split_sessions('],
+  ['Recompute labels', 'def rule_label(', 'def load('],
+  ['Split whole sessions', 'def split_sessions(', 'def cf('],
+  ['Choose settings', '# choose settings on the validation set only', 'ypred = model.predict(te[FEATURES])'],
+  ['Report once', 'ypred = model.predict(te[FEATURES])', 'if __name__'],
+  ['Export to C', 'def cf(', 'def main('],
+];
+function codePanel() {
+  const tabs = CODE_PARTS.map((p, i) => `<button data-tab="${i}"${i === 0 ? ' aria-pressed="true"' : ''}>${p[0]}</button>`).join('')
+    + `<button data-tab="${CODE_PARTS.length}">Whole file</button>`;
+  return `<section class="block wide codepanel rv">
+    <div class="codepanel-col">
+      <p class="eyebrow">The code</p>
+      <h3>train_model.py, in six parts</h3>
+      <div class="tabs" data-tabs>${tabs}</div>
+      <p class="codepanel-note">Every session CSV the device writes is read into one table. Rows from a failed sensor are dropped, whole sessions are split so the test sessions are never seen in training, and the settings are chosen on the validation set only.</p>
+      <div class="code" data-code="data/train_model.py"><pre>Loading the training script…</pre></div>
+    </div>
+    <div class="codepanel-col">
+      <p class="eyebrow">In plain words</p>
+      <h3>From sensor to decision</h3>
+      ${flowChart()}
+    </div>
+  </section>`;
+}
+function mountCode(root) {
+  const box = root.querySelector('[data-code]'), bar = root.querySelector('[data-tabs]');
+  if (!box || !bar) return;
+  let lines = null, current = 0;
+  const paint = i => {
+    if (!lines) return;
+    current = i;
+    bar.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.tab === i)));
+    let from = 0, to = lines.length;
+    if (i < CODE_PARTS.length) {
+      const a = CODE_PARTS[i][1], b = CODE_PARTS[i][2];
+      const si = lines.findIndex(l => l.trim().startsWith(a));
+      const ei = si < 0 ? -1 : lines.findIndex((l, k) => k > si && l.trim().startsWith(b));
+      from = si < 0 ? 0 : si;
+      to = ei < 0 ? lines.length : ei;
+    }
+    box.innerHTML = '<pre>' + lines.slice(from, to).map((l, k) =>
+      `<div class="row"><span class="ln">${from + k + 1}</span><span class="lc">${esc(l) || ' '}</span></div>`).join('') + '</pre>';
+    box.scrollTop = 0;
+  };
+  bar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) paint(+b.dataset.tab); });
+  fetch(box.dataset.code).then(r => r.ok ? r.text() : Promise.reject(r.status))
+    .then(t => { lines = t.replace(/\s+$/, '').split('\n'); paint(current); })
+    .catch(() => { box.innerHTML = '<pre>The training script could not be loaded.</pre>'; });
+}
+
 function model() {
   return block(head('Architecture') + flow([['Sense', 'Indoor and outdoor temperature and humidity.'], ['Classify', 'Random Forest: Normal, Warning or Critical.'], ['Floor', 'The plain threshold rule can raise the class, never lower it.'], ['Act', 'Lamps, buzzer and MQTT report. The fan passes one further gate.']]), 'wide')
-  + block(head('Decision path') + zoom(flowChart()))
-  + block(head('Training code') + (D.trainingCode ? `<pre class="train">${esc(D.trainingCode)}</pre>` : '<div class="train empty">Empty block for the training code</div>'))
+  + codePanel()
   + block(head('Why each part is there') + cards([['Random Forest', 'Names the state of the store on the microcontroller itself.'], ['Threshold floor', 'A wrong model output cannot lower an alarm.'], ['Fan gate', 'Outdoor air is used only when it helps.']]), 'wide')
   + block(head('Parameters') + table(['Parameter', 'Value'], [['Output classes', '3'], ['Fan: class required', 'Critical'], ['Fan: outdoor cooler by', 'at least 2 °C'], ['Fan: or outdoor drier by', 'at least 1 g/m³']]))
   + block(head('Training', `Training used ${train} of the ${rows} rows. No scored row was used to fit the model: all ${M.testRows} test rows were held out.`))
@@ -176,6 +228,7 @@ const RENDER = { idea, materials, methods, model, results, analysis, conclusion,
 function mountSection(key, root) {
   root.innerHTML = RENDER[key]();
   if (key === 'methods') mountMedia(root);
+  if (key === 'model') mountCode(root);
   const stopCharts = Charts.mount(root, specs()), stopLive = key === 'live' ? mountLive(root) : null;
   return () => { stopCharts(); if (stopLive) stopLive(); };
 }

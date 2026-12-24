@@ -329,7 +329,7 @@ body[data-view="series"]::after { content: ""; position: fixed; inset: auto 0 0;
 /* Sections 2, 3, 4, 9 */
 .block .decide { max-width: 420px; margin: 0 auto; }
 .train { border: 2px dashed var(--pine-40); border-radius: 12px; padding: 32px 20px; min-height: 140px; }
-div.train { text-align: center; color: var(--slate); } pre.train { overflow: auto; font-size: 13px; }
+div.train { text-align: center; color: var(--slate); } pre.train { overflow: auto; font-size: 12.5px; line-height: 1.55; max-height: 560px; background: #f7f8f4; white-space: pre; tab-size: 4; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-size: 13px; } .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
 .readouts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
 .readouts li { border-top: 2px solid var(--pine); font-size: 13px; min-width: 0; } .readouts b { display: block; font: 400 36px/1.4 var(--serif); font-variant-numeric: tabular-nums; }
@@ -338,3 +338,20 @@ div.train { text-align: center; color: var(--slate); } pre.train { overflow: aut
 .next-link[href="#live"] { font-size: clamp(40px, 9vw, 150px); }
 .fig .decide .ns { font-size: 12.5px !important; } .fig .decide .nt { font-size: 15px !important; }
 .series-title[aria-label="Live dashboard"] .ch { white-space: pre; }
+
+/* Model: code on the left, decision path on the right */
+.codepanel { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+.codepanel-col { min-width: 0; }
+.codepanel h3 { margin: 6px 0 14px; font: 400 clamp(30px, 3.4vw, 46px)/1.08 var(--serif); }
+.codepanel .eyebrow { letter-spacing: .18em; text-transform: uppercase; font-size: 11px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.tabs button { border: 1px solid var(--pine-40); border-radius: 999px; padding: 7px 14px; font: 500 13px var(--sans); background: transparent; color: var(--pine); cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--pine); border-color: var(--pine); color: var(--frost); }
+.codepanel-note { font-size: 14px; line-height: 1.6; margin: 0 0 16px; max-width: 54ch; }
+.code { background: #12211c; border-radius: 14px; padding: 14px 0; overflow: auto; max-height: 520px; }
+.code pre { margin: 0; font: 12.5px/1.62 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.code .row { display: flex; gap: 16px; padding: 0 18px; }
+.code .ln { color: #5f7f70; text-align: right; min-width: 32px; user-select: none; flex: 0 0 auto; }
+.code .lc { white-space: pre; color: #d8e9dd; }
+.codepanel .schem.decide { max-width: 100%; }
+@media (max-width: 900px) { .codepanel { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
