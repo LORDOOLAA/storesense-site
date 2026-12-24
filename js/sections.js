@@ -101,11 +101,11 @@ function flowChart() {
 const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 const CODE_PARTS = [
-  ['Load sessions', 'def load(', 'def split_sessions('],
-  ['Recompute labels', 'def rule_label(', 'def load('],
+  ['Load and clean', 'def load(', 'def split_sessions('],
+  ['Label by threshold', 'def rule_label(', 'def load('],
   ['Split whole sessions', 'def split_sessions(', 'def cf('],
-  ['Choose settings', '# choose settings on the validation set only', 'ypred = model.predict(te[FEATURES])'],
-  ['Report once', 'ypred = model.predict(te[FEATURES])', 'if __name__'],
+  ['Choose settings on validation', '# choose settings on the validation set only', 'ypred = model.predict(te[FEATURES])'],
+  ['Score the test set', 'ypred = model.predict(te[FEATURES])', 'if __name__'],
   ['Export to C', 'def cf(', 'def main('],
 ];
 function codePanel() {
