@@ -115,7 +115,20 @@ const DATA = {
   noiseSweep: [],   // rows [noise level label, accuracy %], e.g. ['0', 93.9]
   stages: [['Sample', 5], ['Publish', 15], ['Delivered', 16.4]],  // seconds elapsed: 5 s sample, 10 s publish, 16.4 s total
   trainingCode: '',
-  cost: [],        // rows such as ['DHT22', 'price']
+  cost: [
+    ["STM32F411 Black Pill", "400 EGP"],
+    ["DHT11 temperature and humidity sensor", "100 EGP"],
+    ["5V DC fan", "80 EGP"],
+    ["DHT22 temperature and humidity sensor", "150 EGP"],
+    ["LEDs, green, yellow and red", "5 EGP"],
+    ["SFM-2 buzzer", "35 EGP"],
+    ["Switch", "20 EGP"],
+    ["Jumper wires, one set", "40 EGP"],
+    ["Breadboard", "100 EGP"],
+    ["ESP-01S Wi-Fi module", "100 EGP"],
+    ["Fan driver, MOSFET or relay", "50 EGP"],
+    ["Estimated total, 9 priced items", "1,080 EGP"]
+  ],
   references: [
     ["Ambaum (2020). Accurate, simple equation for saturated vapour pressure over water and ice. Quarterly Journal of the Royal Meteorological Society, 146(733), 4252-4258.", "10.1002/qj.3899", "Methods"],
     ["Breiman (2001). Random forests. Machine Learning, 45(1), 5-32.", "10.1023/A:1010933404324", "Model"],
