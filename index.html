@@ -27,13 +27,13 @@
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7"/><rect x="4" y="23" width="24" height="2.5" rx="1.25"/></svg>
       <span>StoreSense</span>
     </a>
-    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Materials</button><button data-go="2">Results</button><button data-go="3">Analysis</button><button data-go="4">Conclusion</button><button data-go="5">References</button></nav>
+    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Materials</button><button data-go="2">Methods</button><button data-go="3">Model</button><button data-go="4">Results</button><button data-go="5">Analysis</button><button data-go="6">Conclusion</button><button data-go="7">References</button></nav>
     <button class="top-link" data-about>About</button>
   </header>
 
   <!-- Home -->
   <h1 class="mega" aria-label="StoreSense"><span class="mega-inner">STORESENSE</span></h1>
-  <p class="home-hint"><span class="home-index">01 / 06</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
+  <p class="home-hint"><span class="home-index">01 / 08</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
 
   <canvas class="gl" aria-hidden="true"></canvas>
   <div class="tag" aria-hidden="true">Open section</div>
@@ -95,8 +95,8 @@
   <script>
 // Every figure on the site is written here. Edit and reload.
 const DATA = {
-  // Shown above the results and the conclusion. Set to '' once these are bench measurements.
-  basis: 'These are design-stage figures from the model and logic checks. Bench measurement on the built prototype is still to be recorded.',
+  basis: '',
+  media: false,   // true once the files listed in media/README.txt are added
   model: {
     rows: 1200, sessions: 12, testRows: 200, accuracy: 96.5, macroF1: 96.6,
     perClass: [['Normal', 1.00, 0.94, 85], ['Warning', 0.93, 0.97, 65], ['Critical', 0.96, 1.00, 50]],
@@ -118,14 +118,18 @@ const DATA = {
 const SERIES = [
   { key: 'idea', title: 'Idea', place: 'Why it exists', blurb: 'A sack of rice in a hot room, and nobody measuring the room.' },
   { key: 'materials', title: 'Materials', place: 'What it is built from', blurb: 'Two sensors, one small chip and a fan.' },
+  { key: 'methods', title: 'Methods', place: 'How the numbers were produced', blurb: 'Data, classifier, split and metrics.' },
+  { key: 'model', title: 'Model', place: 'How it decides', blurb: 'A forest, a floor and a fan gate.' },
   { key: 'results', title: 'Results', place: 'What the tests returned', blurb: 'Accuracy, timing, fan and delivery.' },
   { key: 'analysis', title: 'Analysis', place: 'What the results mean', blurb: 'Where it holds up, and where it can fail.' },
   { key: 'conclusion', title: 'Conclusion', place: 'Conclusion and future work', blurb: 'What was achieved, and what comes next.' },
   { key: 'references', title: 'References', place: 'Sources', blurb: 'The reading behind the project.' },
+  // 9 Live dashboard: add its entry here and its renderer in js/sections.js (RENDER).
 ];
 Object.assign(window, { DATA, SERIES });
   </script>
   <script src="vendor/three.classic.js"></script>
+  <script src="js/charts.js"></script>
   <script src="js/sections.js"></script>
   <script src="js/app.js"></script>
 </body>

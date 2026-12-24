@@ -162,13 +162,15 @@ function paintPanel(s, i) {
   c.width = cw; c.height = ch;
   const g = c.getContext('2d');
   const bg = g.createLinearGradient(0, 0, cw, ch);
-  bg.addColorStop(0, ['#35604f', '#1d4a3f', '#3d5b52', '#163a32', '#4a6258', '#24503f'][i]); bg.addColorStop(1, '#10312a');
+  bg.addColorStop(0, ['#35604f', '#1d4a3f', '#3d5b52', '#163a32', '#4a6258', '#24503f', '#2d5a4a', '#1f4038', '#3a5a4e'][i]); bg.addColorStop(1, '#10312a');
   g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
   g.strokeStyle = 'rgba(194,212,67,.5)'; g.fillStyle = 'rgba(194,212,67,.16)'; g.lineWidth = 5; g.lineJoin = 'round';
   const path = d => { const p = new Path2D(d); g.fill(p); g.stroke(p); };
   const line = d => g.stroke(new Path2D(d));
   if (s.key === 'idea') for (const x of [120, 340, 1090, 1310]) path(`M${x} 790c-30-110 0-230 70-260l-35-55q65 30 130 0l-35 55c80 40 110 160 70 260z`);
   if (s.key === 'materials') { path('M640 600h320v200H640z'); for (let y = 630; y < 790; y += 40) line(`M640 ${y}H300M960 ${y}h340`); }
+  if (s.key === 'methods') for (const x of [260, 660, 1060]) { path(`M${x} 640h280v140h-280z`); }
+  if (s.key === 'model') { line('M800 560L560 700M800 560L1040 700M560 700L440 800M560 700L680 800M1040 700L920 800M1040 700L1160 800'); }
   if (s.key === 'results') [520, 660, 800, 940, 1080].forEach((x, k) => { const h = [180, 260, 220, 320, 290][k]; g.fillRect(x - 40, 800 - h, 80, h); g.strokeRect(x - 40, 800 - h, 80, h); });
   if (s.key === 'analysis') { line('M80 700L250 680L380 720L520 600L680 640L820 540L960 620L1120 480L1260 590L1520 560'); g.setLineDash([16, 18]); line('M80 560H1520'); g.setLineDash([]); }
   if (s.key === 'conclusion') for (const x of [350, 800, 1250]) { g.beginPath(); g.arc(x, 700, 80, 0, 7); g.fill(); g.stroke(); line(`M${x - 35} 700l25 28 45-55`); }
@@ -826,7 +828,7 @@ function sceneChanged() {
    Boot
    ================================================================ */
 function fallback() {
-  // No WebGL: a plain list of the six sections.
+  // No WebGL: a plain list of the sections.
   root.classList.remove('webgl');
   body.classList.add('no-gl', 'ready', 'show-home');
   setView('home');
