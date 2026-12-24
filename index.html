@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StoreSense — grain store monitoring</title>
+  <meta name="description" content="StoreSense watches temperature and humidity in a grain store and warns before mould does.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='13' r='7' fill='%231d4a3f'/%3E%3Crect x='4' y='23' width='24' height='2.5' rx='1.25' fill='%231d4a3f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-view="loading">
+
+  <!-- Loader -->
+  <div class="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <svg class="mark" viewBox="0 0 32 32"><circle cx="16" cy="13" r="7"/><rect x="4" y="23" width="24" height="2.5" rx="1.25"/></svg>
+      <p class="loader-name">StoreSense</p>
+      <div class="loader-bar"><i></i></div>
+      <span class="loader-count">000</span>
+    </div>
+  </div>
+
+  <!-- Top bar -->
+  <header class="top">
+    <a class="brand" href="#" data-home aria-label="StoreSense, home">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7"/><rect x="4" y="23" width="24" height="2.5" rx="1.25"/></svg>
+      <span>StoreSense</span>
+    </a>
+    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Model</button><button data-go="2">Analysis</button><button data-go="3">Live</button><button data-go="4">Methods</button></nav>
+    <button class="top-link" data-about>About</button>
+  </header>
+
+  <!-- Home -->
+  <h1 class="mega" aria-label="StoreSense"><span class="mega-inner">STORESENSE</span></h1>
+  <p class="home-hint"><span class="home-index">01 / 05</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
+
+  <canvas class="gl" aria-hidden="true"></canvas>
+  <div class="tag" aria-hidden="true">Open section</div>
+
+  <!-- Series (content filled by JS) -->
+  <div class="scroll-space"></div>
+  <main class="series" aria-live="polite"></main>
+
+  <!-- Lightbox -->
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged diagram">
+    <div class="lightbox-bg"></div>
+    <button class="lightbox-close">Close</button><div class="lightbox-fig"></div>
+    <p class="lightbox-cap"></p>
+  </div>
+
+  <!-- About -->
+  <aside class="about" aria-hidden="true">
+    <div class="about-card">
+      <button class="about-close" data-about aria-label="Close about">
+        <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="eyebrow">About</p>
+      <p class="about-lede">StoreSense is a grain-storage monitor built as a school capstone: two sensors, a small model on a microcontroller, and a fan that runs only when it helps.</p>
+      <p class="about-row"><span>Course</span><em>13-309 capstone</em></p>
+      <p class="about-row"><span>School</span><em>Dakahlia STEM High School</em></p>
+      <p class="about-credits">Results on this site carry a label saying where they come from.</p>
+    </div>
+  </aside>
+
+  <!-- Control dock -->
+  <nav class="dock" aria-label="Controls">
+    <div class="dock-shell">
+      <button class="dock-btn dock-back" data-act="back" aria-label="Back to all sections">
+        <svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      </button>
+      <div class="dock-info">
+        <span class="dock-thumb"><img alt=""></span>
+        <span class="dock-text"><small></small><b></b></span>
+      </div>
+      <div class="dock-arrows">
+        <button class="dock-mini" data-act="prev" aria-label="Previous">
+          <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <button class="dock-mini" data-act="next" aria-label="Next">
+          <svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="dock-round" data-act="round">
+      <svg class="i-flat" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></svg>
+      <svg class="i-arc" viewBox="0 0 24 24"><path d="M4 8c5 3 11 3 16 0M4 16c5-3 11-3 16 0"/></svg>
+      <svg class="i-close" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>
+      <svg class="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+      <span class="dock-round-label">Unroll</span>
+    </button>
+  </nav>
+
+  <noscript><p class="noscript">This portfolio needs JavaScript to show its sections.</p></noscript>
+  <!-- Every figure on the site is written here. Edit and reload. -->
+  <script>
+// StoreSense: every figure shown on the site lives here. Edit once, reload.
+const DATA = {
+  status: {                       // the label printed beside each group of results
+    model: 'Measured sessions',  // change to 'Measured' only after training on captured data
+    public: 'Real public data · labels from our rule',
+  },
+  thresholds: { warnT: 25, warnRH: 60, critT: 30, critRH: 70, irriRH: 65, moisture: 14 },
+  fan: { coolerBy: 2, drierBy: 1, confirm: 2 },
+  timing: { sample: 5, publish: 10, target: 20 },
+  model: {
+    rows: 1200, sessions: 12, testRows: 200, accuracy: 96.5, features: 9, classes: 3, split: [70, 15, 15],
+    perClass: [['Normal', 1.00, 0.94, 85], ['Warning', 0.93, 0.97, 65], ['Critical', 0.96, 1.00, 50]],
+    matrix: [[80, 5, 0], [0, 63, 2], [0, 0, 50]],
+    // Paste from your run, e.g. [['in_rh_pct', 0.31], ...]. Bars appear automatically.
+    importance: null,
+  },
+  publicEval: {
+    range: '99.9–100 %', cairo: 85.9, cairoCritRecall: 69.6, withinSource: '99.6–100 %',
+    rows: [['UCI Appliances (home rooms)', 157880, 100.0], ['UCI SML2010 (house)', 8274, 99.9],
+           ['Mendeley wheat warehouse', 136536, 100.0], ['Open-Meteo Cairo weather', 17544, 85.9]],
+  },
+  tests: [ // id, test, what it measures, pass mark, outcome, outcome status
+    ['A', 'Sensor calibration', 'Both sensors against a reference at 3 temperature and 3 humidity points', 'Within ±0.5 °C and ±3 % RH', 'Modelled DHT22 mean error 0.20 °C, 1.0 % RH. Reference comparison still to record.', 'Measured'],
+    ['B', 'AI model performance', 'Accuracy, precision, recall and F1 on sessions held out of training', 'Accuracy at least 80 %', '96.5 % on 200 held-out rows', 'Measured'],
+    ['C', 'Response time', 'Processing, cloud and end-to-end delay', '20 s or less', 'About 15 s plus processing, worked out from the 5 s sample and 10 s publish periods', 'Calculated'],
+    ['D', 'Automatic ventilation', 'Whether the fan does what the decision table requires, over 20 or more trials', 'At least 95 % of trials', 'Decision logic passes 72 of 72 checks on a PC. Board trials still to record.', 'PC test'],
+    ['E', 'IoT communication', 'Messages reaching the dashboard over 60 minutes, and Wi-Fi recovery', 'At least 95 % delivered', 'To be recorded on the device', 'Not measured'],
+    ['F', 'Whole system reliability', 'At least 2 hours through every state, sensor unplug and Wi-Fi loss', 'Every behaviour ticked; no reset, hang or wrong output', 'To be recorded on the device', 'Not measured'],
+  ],
+  video: { file: '', embed: '' }, // file: 'media/build.mp4'  or  embed: 'https://www.youtube.com/embed/…'
+};
+
+const FEATURES = [
+  ['in_temp_c', 'Indoor temperature', 'indoor'], ['in_rh_pct', 'Indoor relative humidity', 'indoor'],
+  ['out_temp_c', 'Outdoor temperature', 'outdoor'], ['out_rh_pct', 'Outdoor relative humidity', 'outdoor'],
+  ['in_abs_humidity_gm3', 'Indoor absolute humidity', 'computed'], ['out_abs_humidity_gm3', 'Outdoor absolute humidity', 'computed'],
+  ['ah_diff_gm3', 'Humidity difference', 'computed'], ['in_temp_trend_c_min', 'Indoor temperature trend', 'trend'],
+  ['in_rh_trend_pct_min', 'Indoor humidity trend', 'trend'],
+];
+
+const SERIES = [
+  { key: 'idea', title: 'Idea', place: 'Why it exists', blurb: 'A sack of rice in a hot room, and nobody measuring the room.' },
+  { key: 'model', title: 'Model', place: 'Code and forest', blurb: 'Nine numbers go in. One of three words comes out.' },
+  { key: 'analysis', title: 'Analysis', place: 'What the results mean', blurb: 'What we have, why it looks that way, and where it can fail.' },
+  { key: 'live', title: 'Live', place: 'Monitoring dashboard', blurb: 'The store, five seconds at a time.' },
+  { key: 'methods', title: 'Methods', place: 'Build and test', blurb: 'The board, the wiring and the tests it has to pass.' },
+];
+Object.assign(window, { DATA, FEATURES, SERIES });
+  </script>
+  <script src="vendor/three.classic.js"></script>
+  <script src="code/train_model.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/sections.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
+
