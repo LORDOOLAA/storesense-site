@@ -375,7 +375,7 @@ let feed = { state: 0, fan: false }, drift = 0;
 onSample(d => {
   feed = d;
   const h = $('.home-help');
-  h.textContent = `Grains show the simulated store: ${NAMES[d.state]} · scroll, drag or click`;
+  h.textContent = `Grains show the store: ${NAMES[d.state]} · scroll, drag or click`;
 });
 function updateGrains(dt) {
   if (!REDUCE) drift += dt * (feed.fan ? 70 : 12);
