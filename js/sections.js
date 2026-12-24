@@ -104,7 +104,7 @@ const CODE_PARTS = [
   ['Load and clean', 'def load(', 'def split_sessions('],
   ['Label by threshold', 'def rule_label(', 'def load('],
   ['Split whole sessions', 'def split_sessions(', 'def cf('],
-  ['Choose settings on validation', '# choose settings on the validation set only', 'ypred = model.predict(te[FEATURES])'],
+  ['Train and choose settings', '# choose settings on the validation set only', 'ypred = model.predict(te[FEATURES])'],
   ['Score the test set', 'ypred = model.predict(te[FEATURES])', 'if __name__'],
   ['Export to C', 'def cf(', 'def main('],
 ];
