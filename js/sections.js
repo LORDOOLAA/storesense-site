@@ -147,8 +147,10 @@ function mountCode(root) {
     box.scrollTop = 0;
   };
   bar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) paint(+b.dataset.tab); });
+  const use = t => { lines = t.replace(/\s+$/, '').split('\n'); paint(current); };
+  if (typeof window.TRAIN_MODEL_SRC === 'string' && window.TRAIN_MODEL_SRC.length) { use(window.TRAIN_MODEL_SRC); return; }
   fetch(box.dataset.code).then(r => r.ok ? r.text() : Promise.reject(r.status))
-    .then(t => { lines = t.replace(/\s+$/, '').split('\n'); paint(current); })
+    .then(use)
     .catch(() => { box.innerHTML = '<pre>The training script could not be loaded.</pre>'; });
 }
 
