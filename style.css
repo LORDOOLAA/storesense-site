@@ -325,3 +325,16 @@ body[data-view="series"] .top { background: var(--frost); } .top::before { displ
 body[data-view="series"]::after { content: ""; position: fixed; inset: auto 0 0; height: 90px; z-index: 5; background: var(--frost); border-top: 1px solid var(--pine-14); }
 @media (max-width: 1100px) { .top { grid-template-columns: 1fr auto; } .top-line { grid-column: 1 / -1; grid-row: 2; justify-content: center; flex-wrap: wrap; gap: 4px 18px; padding-top: 10px; } }
 @media (max-width: 720px) { .top-line { gap: 2px 14px; } .series-head { padding-top: 23vh; } }
+
+/* Sections 2, 3, 4, 9 */
+.block .decide { max-width: 420px; margin: 0 auto; }
+.train { border: 2px dashed var(--pine-40); border-radius: 12px; padding: 32px 20px; min-height: 140px; }
+div.train { text-align: center; color: var(--slate); } pre.train { overflow: auto; font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-size: 13px; } .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+.readouts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
+.readouts li { border-top: 2px solid var(--pine); font-size: 13px; min-width: 0; } .readouts b { display: block; font: 400 36px/1.4 var(--serif); font-variant-numeric: tabular-nums; }
+.refs em { display: block; font-size: 13px; color: var(--slate); }
+.series-title[aria-label="Live dashboard"] { font-size: clamp(36px, 11.5vw, 200px); }
+.next-link[href="#live"] { font-size: clamp(40px, 9vw, 150px); }
+.fig .decide .ns { font-size: 12.5px !important; } .fig .decide .nt { font-size: 15px !important; }
+.series-title[aria-label="Live dashboard"] .ch { white-space: pre; }

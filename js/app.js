@@ -174,6 +174,7 @@ function paintPanel(s, i) {
   if (s.key === 'results') [520, 660, 800, 940, 1080].forEach((x, k) => { const h = [180, 260, 220, 320, 290][k]; g.fillRect(x - 40, 800 - h, 80, h); g.strokeRect(x - 40, 800 - h, 80, h); });
   if (s.key === 'analysis') { line('M80 700L250 680L380 720L520 600L680 640L820 540L960 620L1120 480L1260 590L1520 560'); g.setLineDash([16, 18]); line('M80 560H1520'); g.setLineDash([]); }
   if (s.key === 'conclusion') for (const x of [350, 800, 1250]) { g.beginPath(); g.arc(x, 700, 80, 0, 7); g.fill(); g.stroke(); line(`M${x - 35} 700l25 28 45-55`); }
+  if (s.key === 'live') line('M80 650H420L480 560L560 740L620 650H1000L1060 580L1130 720L1190 650H1520');
   if (s.key === 'references') for (let y = 570; y < 800; y += 55) line(`M420 ${y}h20M480 ${y}h700`);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(241,244,243,0.94)';

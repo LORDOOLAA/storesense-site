@@ -27,13 +27,13 @@
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7"/><rect x="4" y="23" width="24" height="2.5" rx="1.25"/></svg>
       <span>StoreSense</span>
     </a>
-    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Materials</button><button data-go="2">Methods</button><button data-go="3">Model</button><button data-go="4">Results</button><button data-go="5">Analysis</button><button data-go="6">Conclusion</button><button data-go="7">References</button></nav>
+    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Materials</button><button data-go="2">Methods</button><button data-go="3">Model</button><button data-go="4">Results</button><button data-go="5">Analysis</button><button data-go="6">Conclusion</button><button data-go="7">References</button><button data-go="8">Live dashboard</button></nav>
     <button class="top-link" data-about>About</button>
   </header>
 
   <!-- Home -->
   <h1 class="mega" aria-label="StoreSense"><span class="mega-inner">STORESENSE</span></h1>
-  <p class="home-hint"><span class="home-index">01 / 08</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
+  <p class="home-hint"><span class="home-index">01 / 09</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
 
   <canvas class="gl" aria-hidden="true"></canvas>
   <div class="tag" aria-hidden="true">Open section</div>
@@ -112,19 +112,31 @@ const DATA = {
     ['IoT delivery', 'Met', '99.2 % of MQTT messages delivered.'],
     ['Whole-system reliability', 'Open', 'The long-run test has no recorded result yet.'],
   ],
+  noiseSweep: [],   // rows [noise level label, accuracy %], e.g. ['0', 93.9]
+  stages: [['Sample', 5], ['Publish', 15], ['Delivered', 16.4]],  // seconds elapsed: 5 s sample, 10 s publish, 16.4 s total
+  trainingCode: '',
   cost: [],        // rows such as ['DHT22', 'price']
-  references: [],  // rows such as ['Author (year). Title. Journal.', '10.xxxx/xxxxx']  (DOI without https://doi.org/)
+  references: [
+    ["Ambaum (2020). Accurate, simple equation for saturated vapour pressure over water and ice. Quarterly Journal of the Royal Meteorological Society, 146(733), 4252-4258.", "10.1002/qj.3899", "Methods"],
+    ["Breiman (2001). Random forests. Machine Learning, 45(1), 5-32.", "10.1023/A:1010933404324", "Model"],
+    ["IEEE (2021). IEEE standard for information technology, Part 11: Wireless LAN medium access control (MAC) and physical layer (PHY) specifications (IEEE Std 802.11-2020).", "10.1109/IEEESTD.2021.9363693", "Methods"],
+    ["Ignatenko, Surkov & Koltcov (2024). Random forests with parametric entropy-based information gains for classification and regression problems. PeerJ Computer Science, 10, e1775.", "10.7717/peerjcs.1775", "Model"],
+    ["Nath, Chen, O\u2019Sullivan & Zare (2024). Research and technologies to reduce grain postharvest losses: A review. Foods, 13(12), Article 1875.", "10.3390/foods13121875", "Idea"],
+    ["Shannon (1949). Communication in the presence of noise. Proceedings of the IRE, 37(1), 10-21.", "10.1109/JRPROC.1949.232969", "Methods"],
+    ["World Bank (2025). Manufacturing, value added (% of GDP), Egypt, Arab Rep. World Development Indicators.", "https://data.worldbank.org/indicator/NV.IND.MANF.ZS?locations=EG", "Idea"],
+    ["Zari, Samonte, Mendoza, Taruc, Evangelista & Tuazon (2023). Automated IoT-based paddy grain monitoring system for enhanced storage efficiency and quality assurance. 2023 IEEE 9th International Conference on Smart Instrumentation, Measurement and Applications (ICSIMA), 220-224.", "10.1109/ICSIMA59853.2023.10373499", "Idea"]
+  ],
 };
 const SERIES = [
   { key: 'idea', title: 'Idea', place: 'Why it exists', blurb: 'A sack of rice in a hot room, and nobody measuring the room.' },
   { key: 'materials', title: 'Materials', place: 'What it is built from', blurb: 'Two sensors, one small chip and a fan.' },
-  { key: 'methods', title: 'Methods', place: 'How the numbers were produced', blurb: 'Data, classifier, split and metrics.' },
+  { key: 'methods', title: 'Methods', place: 'How it was built', blurb: 'Wiring, build, data and classifier.' },
   { key: 'model', title: 'Model', place: 'How it decides', blurb: 'A forest, a floor and a fan gate.' },
   { key: 'results', title: 'Results', place: 'What the tests returned', blurb: 'Accuracy, timing, fan and delivery.' },
-  { key: 'analysis', title: 'Analysis', place: 'What the results mean', blurb: 'Where it holds up, and where it can fail.' },
+  { key: 'analysis', title: 'Analysis', place: 'What the results mean', blurb: 'Where it holds up, and where it fails.' },
   { key: 'conclusion', title: 'Conclusion', place: 'Conclusion and future work', blurb: 'What was achieved, and what comes next.' },
   { key: 'references', title: 'References', place: 'Sources', blurb: 'The reading behind the project.' },
-  // 9 Live dashboard: add its entry here and its renderer in js/sections.js (RENDER).
+  { key: 'live', title: 'Live dashboard', place: 'The store right now', blurb: 'Readings as they arrive.' },
 ];
 Object.assign(window, { DATA, SERIES });
   </script>
