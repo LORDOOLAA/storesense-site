@@ -3,7 +3,7 @@
 const THREE = window.THREE;
 
 /* ================================================================
-   StoreSense — the Fieldwork drum, reused: five plates on a silo, grains for air.
+   StoreSense — the Fieldwork drum, reused: six plates on a silo, grains for air.
    Plain JS + Three.js. Everything is measured in CSS pixels: the
    camera sits so that 1 world unit == 1px on the z=0 plane.
    ================================================================ */
@@ -84,7 +84,7 @@ const texLoader = new THREE.TextureLoader();
 const MAX_ANISO = renderer ? renderer.capabilities.getMaxAnisotropy() : 1;
 
 /* ================================================================
-   Drum — six panels on one cylinder; uCurve morphs it into a flat strip
+   Drum — one panel per section on one cylinder; uCurve morphs it into a flat strip
    ================================================================ */
 const drumVS = /* glsl */`
   uniform float uW, uH, uR, uGap, uCurve, uOffset, uStep, uMirror, uY, uReflGap;
@@ -162,20 +162,21 @@ function paintPanel(s, i) {
   c.width = cw; c.height = ch;
   const g = c.getContext('2d');
   const bg = g.createLinearGradient(0, 0, cw, ch);
-  bg.addColorStop(0, ['#35604f', '#1d4a3f', '#3d5b52', '#163a32', '#4a6258'][i]); bg.addColorStop(1, '#10312a');
+  bg.addColorStop(0, ['#35604f', '#1d4a3f', '#3d5b52', '#163a32', '#4a6258', '#24503f'][i]); bg.addColorStop(1, '#10312a');
   g.fillStyle = bg; g.fillRect(0, 0, cw, ch);
   g.strokeStyle = 'rgba(194,212,67,.5)'; g.fillStyle = 'rgba(194,212,67,.16)'; g.lineWidth = 5; g.lineJoin = 'round';
   const path = d => { const p = new Path2D(d); g.fill(p); g.stroke(p); };
   const line = d => g.stroke(new Path2D(d));
   if (s.key === 'idea') for (const x of [120, 340, 1090, 1310]) path(`M${x} 790c-30-110 0-230 70-260l-35-55q65 30 130 0l-35 55c80 40 110 160 70 260z`);
-  if (s.key === 'model') for (const x of [250, 1350, 800]) { line(`M${x} 790V700M${x} 700L${x - 120} 640M${x} 700L${x + 120} 640M${x - 120} 640l-60 -70M${x - 120} 640l55 -70M${x + 120} 640l-55 -70M${x + 120} 640l60 -70`); for (const [dx, dy] of [[0, 700], [-120, 640], [120, 640], [-180, 570], [-65, 570], [65, 570], [180, 570]]) { g.beginPath(); g.arc(x + dx, dy, 18, 0, 7); g.fill(); g.stroke(); } }
-  if (s.key === 'analysis') [520, 660, 800, 940, 1080].forEach((x, k) => { const h = [180, 260, 220, 320, 290][k]; g.fillRect(x - 40, 800 - h, 80, h); g.strokeRect(x - 40, 800 - h, 80, h); });
-  if (s.key === 'live') { line('M80 700L250 680L380 720L520 600L680 640L820 540L960 620L1120 480L1260 590L1520 560'); g.setLineDash([16, 18]); line('M80 560H1520'); g.setLineDash([]); }
-  if (s.key === 'methods') { path('M640 600h320v200H640z'); for (let y = 630; y < 790; y += 40) line(`M640 ${y}H300M960 ${y}h340`); }
+  if (s.key === 'materials') { path('M640 600h320v200H640z'); for (let y = 630; y < 790; y += 40) line(`M640 ${y}H300M960 ${y}h340`); }
+  if (s.key === 'results') [520, 660, 800, 940, 1080].forEach((x, k) => { const h = [180, 260, 220, 320, 290][k]; g.fillRect(x - 40, 800 - h, 80, h); g.strokeRect(x - 40, 800 - h, 80, h); });
+  if (s.key === 'analysis') { line('M80 700L250 680L380 720L520 600L680 640L820 540L960 620L1120 480L1260 590L1520 560'); g.setLineDash([16, 18]); line('M80 560H1520'); g.setLineDash([]); }
+  if (s.key === 'conclusion') for (const x of [350, 800, 1250]) { g.beginPath(); g.arc(x, 700, 80, 0, 7); g.fill(); g.stroke(); line(`M${x - 35} 700l25 28 45-55`); }
+  if (s.key === 'references') for (let y = 570; y < 800; y += 55) line(`M420 ${y}h20M480 ${y}h700`);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(241,244,243,0.94)';
   g.font = `italic 400 ${Math.round(ch * 0.33)}px "Bodoni Moda"`;
-  g.fillText(s.title, cw / 2, ch * 0.42);
+  g.fillText(s.title, cw / 2, ch * 0.42, cw * 0.86);
   g.font = `600 ${Math.round(ch * 0.04)}px "Hanken Grotesk"`;
   if ('letterSpacing' in g) g.letterSpacing = '7px';
   g.fillText(`${pad(i + 1)}  ·  ${s.place.toUpperCase()}`, cw / 2, ch * 0.13);
@@ -356,7 +357,7 @@ function updateGlass(time) {
 }
 
 /* ================================================================
-   Grains — the air of the store: colour follows the simulated state, lift follows the fan
+   Grains — the air of the store: a slow drift behind the drum
    ================================================================ */
 const GRAINS = innerWidth < 720 ? 160 : 420;
 const grainGeo = new THREE.BufferGeometry();
@@ -370,19 +371,12 @@ const grainMat = new THREE.ShaderMaterial({
 });
 const grains = new THREE.Points(grainGeo, grainMat);
 grains.frustumCulled = false; scene.add(grains);
-const STATE_COLOR = [new THREE.Color(0x7d8b3c), new THREE.Color(0xc98a12), new THREE.Color(0xb8402c)];
-let feed = { state: 0, fan: false }, drift = 0;
-onSample(d => {
-  feed = d;
-  const h = $('.home-help');
-  h.textContent = `Grains show the store: ${NAMES[d.state]} · scroll, drag or click`;
-});
+let drift = 0;
 function updateGrains(dt) {
-  if (!REDUCE) drift += dt * (feed.fan ? 70 : 12);
-  grainMat.uniforms.uColor.value.lerp(STATE_COLOR[feed.state], .04);
+  if (!REDUCE) drift += dt * 12;
   grainMat.uniforms.uAlpha.value += ((view === 'home' ? .55 : .18) - grainMat.uniforms.uAlpha.value) * .06;
   seeds.forEach((s, i) => {
-    gp[i * 3] = (s[0] - .5) * vw * 1.15 + Math.sin(drift * .02 + i) * (feed.fan ? 34 : 8);
+    gp[i * 3] = (s[0] - .5) * vw * 1.15 + Math.sin(drift * .02 + i) * 8;
     gp[i * 3 + 1] = mod(s[1] * vh + drift * s[3], vh) - vh / 2;
     gp[i * 3 + 2] = s[2];
   });
@@ -435,7 +429,7 @@ function renderSeries(i) {
   const s = SERIES[i], next = SERIES[(i + 1) % N];
   el.series.innerHTML = `
     <header class="series-head">
-      <p class="eyebrow">Section ${pad(i + 1)} / ${pad(N)} · ${s.place}</p>
+      <p class="eyebrow">${s.place}</p>
       <h2 class="series-title" aria-label="${s.title}">${chars(s.title)}</h2>
       <p class="series-blurb">${s.blurb}</p>
     </header>
@@ -446,6 +440,7 @@ function renderSeries(i) {
     </section>
     <footer class="series-foot"><span>StoreSense · course 13-309 capstone</span><span>Prototype thresholds, not a food-safety standard</span></footer>`;
   history.replaceState(null, '', '#' + s.key);
+  document.querySelectorAll('.top-line button').forEach((b, k) => b.toggleAttribute('aria-current', k === i));
 }
 
 /* ================================================================
@@ -612,6 +607,7 @@ async function backHome() {
   el.series.classList.remove('in');
   shardMat.uniforms.uAlpha.value = 1;
   history.replaceState(null, '', location.pathname);
+  document.querySelectorAll('.top-line [aria-current]').forEach(b => b.removeAttribute('aria-current'));
   const hadGlass = glass.list.length > 0;
   if (hadGlass) {
     glass.crack = 0; glass.t = 0; glass.mode = 'gather';
@@ -830,7 +826,7 @@ function sceneChanged() {
    Boot
    ================================================================ */
 function fallback() {
-  // No WebGL: a plain list of the five sections.
+  // No WebGL: a plain list of the six sections.
   root.classList.remove('webgl');
   body.classList.add('no-gl', 'ready', 'show-home');
   setView('home');

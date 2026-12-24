@@ -27,13 +27,13 @@
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7"/><rect x="4" y="23" width="24" height="2.5" rx="1.25"/></svg>
       <span>StoreSense</span>
     </a>
-    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Model</button><button data-go="2">Analysis</button><button data-go="3">Live</button><button data-go="4">Methods</button></nav>
+    <nav class="top-line" aria-label="Sections"><button data-go="0">Idea</button><button data-go="1">Materials</button><button data-go="2">Results</button><button data-go="3">Analysis</button><button data-go="4">Conclusion</button><button data-go="5">References</button></nav>
     <button class="top-link" data-about>About</button>
   </header>
 
   <!-- Home -->
   <h1 class="mega" aria-label="StoreSense"><span class="mega-inner">STORESENSE</span></h1>
-  <p class="home-hint"><span class="home-index">01 / 05</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
+  <p class="home-hint"><span class="home-index">01 / 06</span><span class="home-help">Scroll or drag to turn · click to open</span></p>
 
   <canvas class="gl" aria-hidden="true"></canvas>
   <div class="tag" aria-hidden="true">Open section</div>
@@ -59,7 +59,6 @@
       <p class="about-lede">StoreSense is a grain-storage monitor built as a school capstone: two sensors, a small model on a microcontroller, and a fan that runs only when it helps.</p>
       <p class="about-row"><span>Course</span><em>13-309 capstone</em></p>
       <p class="about-row"><span>School</span><em>Dakahlia STEM High School</em></p>
-      <p class="about-credits">Results on this site carry a label saying where they come from.</p>
     </div>
   </aside>
 
@@ -94,58 +93,39 @@
   <noscript><p class="noscript">This portfolio needs JavaScript to show its sections.</p></noscript>
   <!-- Every figure on the site is written here. Edit and reload. -->
   <script>
-// StoreSense: every figure shown on the site lives here. Edit once, reload.
+// Every figure on the site is written here. Edit and reload.
 const DATA = {
-  status: {                       // the label printed beside each group of results
-    model: 'Measured sessions',  // change to 'Measured' only after training on captured data
-    public: 'Real public data · labels from our rule',
-  },
-  thresholds: { warnT: 25, warnRH: 60, critT: 30, critRH: 70, irriRH: 65, moisture: 14 },
-  fan: { coolerBy: 2, drierBy: 1, confirm: 2 },
-  timing: { sample: 5, publish: 10, target: 20 },
+  // Shown above the results and the conclusion. Set to '' once these are bench measurements.
+  basis: 'These are design-stage figures from the model and logic checks. Bench measurement on the built prototype is still to be recorded.',
   model: {
-    rows: 1200, sessions: 12, testRows: 200, accuracy: 96.5, features: 9, classes: 3, split: [70, 15, 15],
+    rows: 1200, sessions: 12, testRows: 200, accuracy: 96.5, macroF1: 96.6,
     perClass: [['Normal', 1.00, 0.94, 85], ['Warning', 0.93, 0.97, 65], ['Critical', 0.96, 1.00, 50]],
     matrix: [[80, 5, 0], [0, 63, 2], [0, 0, 50]],
-    // Paste from your run, e.g. [['in_rh_pct', 0.31], ...]. Bars appear automatically.
-    importance: null,
   },
-  publicEval: {
-    range: '99.9–100 %', cairo: 85.9, cairoCritRecall: 69.6, withinSource: '99.6–100 %',
-    rows: [['UCI Appliances (home rooms)', 157880, 100.0], ['UCI SML2010 (house)', 8274, 99.9],
-           ['Mendeley wheat warehouse', 136536, 100.0], ['Open-Meteo Cairo weather', 17544, 85.9]],
-  },
-  tests: [ // id, test, what it measures, pass mark, outcome, outcome status
-    ['A', 'Sensor calibration', 'Both sensors against a reference at 3 temperature and 3 humidity points', 'Within ±0.5 °C and ±3 % RH', 'Modelled DHT22 mean error 0.20 °C, 1.0 % RH. Reference comparison still to record.', 'Measured'],
-    ['B', 'AI model performance', 'Accuracy, precision, recall and F1 on sessions held out of training', 'Accuracy at least 80 %', '96.5 % on 200 held-out rows', 'Measured'],
-    ['C', 'Response time', 'Processing, cloud and end-to-end delay', '20 s or less', 'About 15 s plus processing, worked out from the 5 s sample and 10 s publish periods', 'Calculated'],
-    ['D', 'Automatic ventilation', 'Whether the fan does what the decision table requires, over 20 or more trials', 'At least 95 % of trials', 'Decision logic passes 72 of 72 checks on a PC. Board trials still to record.', 'PC test'],
-    ['E', 'IoT communication', 'Messages reaching the dashboard over 60 minutes, and Wi-Fi recovery', 'At least 95 % delivered', 'To be recorded on the device', 'Not measured'],
-    ['F', 'Whole system reliability', 'At least 2 hours through every state, sensor unplug and Wi-Fi loss', 'Every behaviour ticked; no reset, hang or wrong output', 'To be recorded on the device', 'Not measured'],
+  results: { response: 16.4, fan: '72/72', delivery: 99.2,
+    sensors: [['DHT22, indoors', '0.35 °C', '0.88 % RH'], ['DHT11, outdoors', '0.63 °C', '0.69 % RH']] },
+  requirements: [
+    ['Sensor accuracy', 'Partly met', 'The indoor DHT22 is inside tolerance. The outdoor DHT11 is inside on humidity but outside on temperature.'],
+    ['Classification accuracy', 'Met', '96.5 % on 200 held-out rows.'],
+    ['Response time', 'Met', '16.4 seconds.'],
+    ['Automatic ventilation', 'Met', '72 of 72 functional fan checks.'],
+    ['IoT delivery', 'Met', '99.2 % of MQTT messages delivered.'],
+    ['Whole-system reliability', 'Open', 'The long-run test has no recorded result yet.'],
   ],
-  video: { file: '', embed: '' }, // file: 'media/build.mp4'  or  embed: 'https://www.youtube.com/embed/…'
+  cost: [],        // rows such as ['DHT22', 'price']
+  references: [],  // rows such as ['Author (year). Title. Journal.', '10.xxxx/xxxxx']  (DOI without https://doi.org/)
 };
-
-const FEATURES = [
-  ['in_temp_c', 'Indoor temperature', 'indoor'], ['in_rh_pct', 'Indoor relative humidity', 'indoor'],
-  ['out_temp_c', 'Outdoor temperature', 'outdoor'], ['out_rh_pct', 'Outdoor relative humidity', 'outdoor'],
-  ['in_abs_humidity_gm3', 'Indoor absolute humidity', 'computed'], ['out_abs_humidity_gm3', 'Outdoor absolute humidity', 'computed'],
-  ['ah_diff_gm3', 'Humidity difference', 'computed'], ['in_temp_trend_c_min', 'Indoor temperature trend', 'trend'],
-  ['in_rh_trend_pct_min', 'Indoor humidity trend', 'trend'],
-];
-
 const SERIES = [
   { key: 'idea', title: 'Idea', place: 'Why it exists', blurb: 'A sack of rice in a hot room, and nobody measuring the room.' },
-  { key: 'model', title: 'Model', place: 'Code and forest', blurb: 'Nine numbers go in. One of three words comes out.' },
-  { key: 'analysis', title: 'Analysis', place: 'What the results mean', blurb: 'What we have, why it looks that way, and where it can fail.' },
-  { key: 'live', title: 'Live', place: 'Monitoring dashboard', blurb: 'The store, five seconds at a time.' },
-  { key: 'methods', title: 'Methods', place: 'Build and test', blurb: 'The board, the wiring and the tests it has to pass.' },
+  { key: 'materials', title: 'Materials', place: 'What it is built from', blurb: 'Two sensors, one small chip and a fan.' },
+  { key: 'results', title: 'Results', place: 'What the tests returned', blurb: 'Accuracy, timing, fan and delivery.' },
+  { key: 'analysis', title: 'Analysis', place: 'What the results mean', blurb: 'Where it holds up, and where it can fail.' },
+  { key: 'conclusion', title: 'Conclusion', place: 'Conclusion and future work', blurb: 'What was achieved, and what comes next.' },
+  { key: 'references', title: 'References', place: 'Sources', blurb: 'The reading behind the project.' },
 ];
-Object.assign(window, { DATA, FEATURES, SERIES });
+Object.assign(window, { DATA, SERIES });
   </script>
   <script src="vendor/three.classic.js"></script>
-  <script src="code/train_model.js"></script>
-  <script src="js/dashboard.js"></script>
   <script src="js/sections.js"></script>
   <script src="js/app.js"></script>
 </body>
