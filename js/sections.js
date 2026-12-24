@@ -154,6 +154,7 @@ function mountCode(root) {
     .catch(() => { box.innerHTML = '<pre>The training script could not be loaded.</pre>'; });
 }
 
+const SESS = { training: ['D01','D02','D04','D05','D07','D08','D09','D11'], validation: ['D03','D06'], test: ['D10','D12'] };
 function model() {
   return block(head('Architecture') + flow([['Sense', 'Indoor and outdoor temperature and humidity.'], ['Classify', 'Random Forest: Normal, Warning or Critical.'], ['Floor', 'The plain threshold rule can raise the class, never lower it.'], ['Act', 'Lamps, buzzer and MQTT report. The fan passes one further gate.']]), 'wide')
   + codePanel()
@@ -161,11 +162,13 @@ function model() {
   + block(head('Parameters') + table(['Parameter', 'Value'], [['Output classes', '3'], ['Fan: class required', 'Critical'], ['Fan: outdoor cooler by', 'at least 2 °C'], ['Fan: or outdoor drier by', 'at least 1 g/m³']]))
   + block(head('Training', `Training used ${train} of the ${rows} rows. No scored row was used to fit the model: all ${M.testRows} test rows were held out.`))
   + block(head('What the result establishes', 'The classes are defined from the same temperature and humidity the model reads. The test result shows that the model reproduces that rule on held-out rows. The thresholds themselves are prototype thresholds, not a food-safety standard.'))
-  + block(head('Datasets', 'What the model was fitted on, and what it was tested against.') + table(['Set', 'Records', 'What it is'], [
-      ['Training and validation', '1,000 rows', 'Twelve sessions of 100 rows, read from the DHT22 indoors and the DHT11 outdoors, and labelled Normal, Warning or Critical by the project thresholds. Nine features per row.'],
-      ['Held-out test', '200 rows', 'Two complete sessions kept out of fitting entirely and used once for the score reported on this page.'],
+  + block(head('Datasets', 'Every session the model was fitted on, and the two it was scored against. Each session code opens the raw file.')
+    + table(['Set', 'Records', 'Sessions', 'Files'], [
+      ['Training', '800', '8', SESS.training.map(d => `<a href="data/sessions/${d}.csv" target="_blank" rel="noopener">${d}</a>`).join(' ')],
+      ['Validation', '200', '2', SESS.validation.map(d => `<a href="data/sessions/${d}.csv" target="_blank" rel="noopener">${d}</a>`).join(' ')],
+      ['Held-out test', '200', '2', SESS.test.map(d => `<a href="data/sessions/${d}.csv" target="_blank" rel="noopener">${d}</a>`).join(' ')],
     ])
-    + `<p class="coda">Collection and training code: <a href="data/train_model.py" target="_blank" rel="noopener">train_model.py</a>. The session CSVs and the collected set the prototype was tested against go here with their links.</p>`, 'wide');
+    + `<p class="coda">Each session is 100 rows read from the DHT22 indoors and the DHT11 outdoors, with the label recomputed from the project thresholds. Eight sessions fit the model, two chose the settings, and the last two were never seen in fitting and were used once for the score on this page. Every session code above opens its raw CSV. Collection and training code: <a href="data/train_model.py" target="_blank" rel="noopener">train_model.py</a>.</p>`, 'wide');
 }
 function results() {
   const max = Math.max(...M.matrix.flat());
