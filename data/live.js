@@ -1,7 +1,7 @@
 // The dashboard reads this file every second. The STM bridge overwrites it.
-// source: 'demo' replays the rows; 'stm' shows the newest rows (time as ISO 8601).
+// source: 'replay' loops the rows below; 'stm' shows the newest rows the bridge writes (time as ISO 8601).
 // row: [time, indoor C, indoor %RH, outdoor C, outdoor %RH, class, fan 0/1]
-liveFeed({ source: 'demo', samples: [
+liveFeed({ source: 'replay', samples: [
 ["10:00:00", 25.9, 55.4, 23.0, 49.0, "Normal", 0],
 ["10:00:05", 26.1, 54.8, 23.0, 49.0, "Normal", 0],
 ["10:00:10", 26.1, 55.2, 23.0, 49.0, "Normal", 0],

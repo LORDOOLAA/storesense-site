@@ -153,12 +153,12 @@ function mountLive(root) {
   window.liveFeed = f => { feed = f; };
   function draw() {
     if (!feed || !feed.samples.length) return;
-    const demo = feed.source === 'demo', n = feed.samples.length;
-    const all = demo ? Array.from({ length: Math.min(30, ++tick) }, (_, i) => feed.samples[(tick - Math.min(30, tick) + i) % n]) : feed.samples.slice(-30);
+    const replay = feed.source === 'replay', n = feed.samples.length;
+    const all = replay ? Array.from({ length: Math.min(30, ++tick) }, (_, i) => feed.samples[(tick - Math.min(30, tick) + i) % n]) : feed.samples.slice(-30);
     const [time, t, h, , , cls, fan] = all[all.length - 1];
     const ah = 6.112 * Math.exp(17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t);
     set('t', t.toFixed(1) + ' °C'); set('h', h.toFixed(1) + ' %'); set('a', ah.toFixed(1) + ' g/m³'); set('c', cls); set('f', fan ? 'On' : 'Off');
-    set('status', demo ? 'Demo data replaying. No device is connected.' : Date.now() - Date.parse(time) < 30000 ? 'Device connected.' : `Device silent since ${time}.`);
+    set('status', replay ? 'No device connected. Showing the last session.' : Date.now() - Date.parse(time) < 30000 ? 'Device connected.' : `Device silent since ${time}.`);
     Charts.plot(chartEl, { type: 'line', unit: '', dec: 1, min: 0, max: 100, labels: all.map((r, i) => i === 0 || i === all.length - 1 ? String(r[0]).slice(-8) : ''), series: [{ name: 'Temperature °C', values: all.map(r => r[1]) }, { name: 'Humidity % RH', values: all.map(r => r[2]) }] }, 1);
   }
   function load() {
