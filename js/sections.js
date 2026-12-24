@@ -9,6 +9,9 @@ const cards = list => `<ul class="parts">${list.map(([a, b]) => `<li><b>${a}</b>
 const table = (cols, rows) => `<div class="scroll-x"><table><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
 const basis = () => D.basis ? `<p class="caveat">${D.basis}</p>` : '';
 
+// A raster figure in a frame, never shown wider than its own pixels.
+const panel = (file, w, h, caption) => `<figure class="panel" style="--w:${w}px"><div class="panel-frame"><img src="media/${file}" width="${w}" height="${h}" alt="${caption}"></div><figcaption>${caption}</figcaption></figure>`;
+
 function idea() {
   const scene = `<svg viewBox="0 0 640 310" role="img" aria-label="Sacks of rice in a closed room with a hot window and a thermometer nobody is reading">
     <rect class="room" x="10" y="10" width="620" height="290" rx="6"/><path class="ln" d="M10 300H630"/>
@@ -18,9 +21,11 @@ function idea() {
     <rect class="ln" x="575" y="160" width="14" height="100" rx="7"/><rect class="hot" x="579" y="190" width="6" height="68"/><circle class="hot" cx="582" cy="266" r="14"/></svg>`;
   return block(`<p class="lede">The sacks are stacked, the door is shut, the afternoon is hot. The air between the grains is getting warm and damp, and the sack looks the same as yesterday.</p>${scene}`)
   + block(head('Why it exists', 'Whoever grew or stored the grain pays for spoilage. StoreSense tells them the store is turning while there is still time to act.'))
+  + block(panel('fig-gdp.png', 1016, 566, 'Manufacturing as a share of GDP, Egypt, 2021 to 2025. World Bank data.'))
   + block(head('The problem', 'Rice and other grain spoil when temperature and humidity drift into the range where moulds grow. The first sign is a smell or visible mould, and by then the loss has happened.'))
   + block(head('What was missing', 'Nobody was measuring the air in the store, comparing it with the air outside, or deciding whether ventilating helps or makes things worse.'))
-  + block(head('The aim', 'One low-cost monitor, three jobs, no operator.') + cards([['Measure', 'Temperature and humidity, indoors and out.'], ['Judge', 'Name the store Normal, Warning or Critical.'], ['Act', 'Raise an alert, report online, and ventilate only when it helps.']]));
+  + block(head('The aim', 'One low-cost monitor, three jobs, no operator.') + cards([['Measure', 'Temperature and humidity, indoors and out.'], ['Judge', 'Name the store Normal, Warning or Critical.'], ['Act', 'Raise an alert, report online, and ventilate only when it helps.']]))
+  + block(panel('fig-workflow.png', 511, 734, 'System workflow, from sensing to the fan, the dashboard and alerts.'));
 }
 
 function wiring() {
@@ -38,27 +43,29 @@ function fanCircuit() {
 }
 const slot = (cls, path, caption, inner = '') => `<figure class="slot ${cls}"><div class="screen"><span class="empty"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="13" r="7"/><rect x="4" y="23" width="24" height="2.5" rx="1.25"/></svg></span>${inner}</div><figcaption>${caption}<code>${path}</code></figcaption></figure>`;
 const PARTS = [['STM32F411 Black Pill', 'Microcontroller'], ['DHT22', 'Indoor sensor'], ['DHT11', 'Outdoor sensor'], ['ESP-01S', 'Wi-Fi and MQTT to ThingsBoard'], ['Fan and MOSFET', 'Ventilation, with flyback diode'], ['LEDs, buzzer, button', 'Local alarm and override']];
+const PARTS_IMG = [['stm32f411', 'STM32F411 Black Pill'], ['dht22', 'DHT22, indoor'], ['dht11', 'DHT11, outdoor'], ['fan5v', '5V fan'], ['esp01s', 'ESP-01S Wi-Fi'], ['mosfet', 'Fan driver'], ['breadboard', 'Breadboard'], ['jumper-wires', 'Jumper wires'], ['buzzer', 'Buzzer'], ['switch', 'Switch'], ['leds', 'LEDs']];
 function materials() {
   return block(head('Parts list') + cards(PARTS), 'wide')
+  + block(head('The parts', 'Every component in the build, photographed on its own.') + `<div class="parts-grid">${PARTS_IMG.map(([f, c]) => `<figure class="part"><img src="media/parts/${f}.png" alt="${c}" loading="lazy" width="512" height="512"><figcaption>${c}</figcaption></figure>`).join('')}</div>`, 'wide')
   + block(head('The two sensors', 'The DHT22 sits inside and reads the air around the grain. The DHT11 sits outside and reads the air the fan would pull in. It reports in coarser steps.'))
   + block(head('The microcontroller', 'The STM32F411 reads both sensors, runs the Random Forest model and the safety rule, drives the lamps, buzzer and fan, and passes readings to the ESP-01S.'))
   + block(head('Cost') + table(['Item', 'Cost'], D.cost.length ? D.cost : PARTS.map(p => [p[0], 'To be added'])));
 }
 function build() {
-  const photos = ['The assembled prototype', 'Sensors, indoors and outdoors', 'Controller and radio', 'Fan and driver circuit'];
+  const photos = ['Sensor module wired to the board', 'Buzzer wired on the breadboard', 'Breadboard, controller and laptop', 'Sensor module with its LED lit', 'Editor open beside the running board', 'Breadboard with sensor and buzzer'];
   return `<section class="block wide split rv"><div>${head('Pin map')}${zoom(wiring())}</div><div>${head('The fan circuit', 'The fan starts only in a Critical store, and only when outdoor air is at least 2 °C cooler or 1 g/m³ drier.')}${zoom(fanCircuit())}</div></section>`
   + block(head('Connections') + table(['Pin', 'Part', 'What it carries'], [['PA0', 'Override button', 'Manual fan override input'], ['PA1', 'DHT22 indoor', 'Indoor temperature and humidity data'], ['PA4', 'DHT11 outdoor', 'Outdoor temperature and humidity data'], ['PA8', 'MOSFET gate', 'Fan on/off signal'], ['PA9', 'ESP-01S RX', 'Serial data to the radio'], ['PA10', 'ESP-01S TX', 'Serial data from the radio'], ['PB12', 'Green LED', 'Normal lamp'], ['PB13', 'Yellow LED', 'Warning lamp'], ['PB14', 'Red LED', 'Critical lamp'], ['PB15', 'Buzzer driver', 'Alarm signal']]))
-  + block('<p class="caveat pending">The photos and construction video are still to be added.</p>' + head('Building the prototype') + slot('video', 'media/build.mp4', 'Construction of the prototype'), 'wide')
+  + block('<p class="caveat pending">The construction video is still to be added.</p>' + head('Building the prototype') + slot('video', 'media/build.mp4', 'Construction of the prototype'), 'wide')
   + block(head('Prototype photos') + `<div class="photos">${photos.map((c, i) => slot('photo', `media/prototype-0${i + 1}.jpg`, c)).join('')}</div>`, 'wide');
 }
 // Show a file when it exists; otherwise the drawn frame underneath stays.
 function mountMedia(root) {
-  let found = 0; const got = () => ++found === 5 && root.querySelector('.pending').remove();
+  const got = () => root.querySelector('.pending').remove();
   root.querySelectorAll('.slot').forEach(s => {
     const box = s.querySelector('.screen'), path = s.querySelector('code').textContent;
     if (s.classList.contains('photo')) {
       const img = new Image(); img.alt = s.querySelector('figcaption').firstChild.textContent;
-      img.onload = () => { box.append(img); got(); }; img.src = path; return;
+      img.onload = () => box.append(img); img.src = path; return;
     }
     const poster = new Image(), v = document.createElement('video');
     v.controls = true; v.preload = 'metadata'; v.playsInline = true;
@@ -81,7 +88,8 @@ function methods() {
   + block(head('Features and classes', 'The classifier was given the temperature and humidity readings. Each row belonged to one of three classes, Normal, Warning or Critical, defined from temperature and humidity.'))
   + block(head('Classifier and split', `A Random Forest was trained on ${train} rows. The remaining ${M.testRows} rows were held out from training and used for testing.`))
   + block(head('Metrics', 'Accuracy, macro F1, per-class precision and recall, and the confusion matrix were computed on the held-out rows.'))
-  + block(head('Environment', 'The model ran on an STM32F411 Black Pill. An ESP-01S sent readings over MQTT to ThingsBoard.'));
+  + block(head('Environment', 'The model ran on an STM32F411 Black Pill. An ESP-01S sent readings over MQTT to ThingsBoard.'))
+  + block(panel('fig-dashboard.png', 552, 528, 'The StoreSense dashboard screen, showing indoor and outdoor readings.'));
 }
 function flowChart() {
   const box = (x, y, w, t, sub, c = '') => `<rect class="node ${c}" x="${x}" y="${y}" width="${w}" height="50" rx="10"/><text class="nt" x="${x + w / 2}" y="${y + 22}" text-anchor="middle">${t}</text><text class="ns" x="${x + w / 2}" y="${y + 40}" text-anchor="middle">${sub}</text>`;
@@ -159,14 +167,16 @@ function results() {
   + block(head('Confusion matrix', 'Rows are the true class, columns the predicted class.') + `<div class="matrix" data-matrix><span></span>${names.map(x => `<em>${x}</em>`).join('')}${M.matrix.map((r, i) => `<em>${names[i]}</em>${r.map((v, j) => `<b data-v="${v}" data-a="${v / max}" data-tip="True ${names[i]}, predicted ${names[j]}: ${v} rows" style="--a:${v / max}" class="${v / max > .5 ? 'dark' : ''}">${v}</b>`).join('')}`).join('')}</div>`)
   + block(chart('steps', 'Response time', 'Seconds elapsed from sensor sample to delivered reading.'))
   + block(chart('temp', 'Mean temperature error') + chart('hum', 'Mean humidity error'))
+  + block(panel('fig-tolerance.png', 663, 331, 'Share of readings inside tolerance, at typical and worst sensor noise.'))
   + block(head('Fan and delivery') + `<ul class="stats">${stat(72, '/72', 'functional fan checks passed')}${stat(R.delivery, '%', 'MQTT delivery')}</ul>`);
 }
 function analysis() {
   return block(`<p class="lede">The model follows the storage rule closely. When it slips, it raises the alarm early, not late.</p>`)
   + block(chart('miss', 'Where it fails', `All ${M.testRows - M.matrix.reduce((a, r, i) => a + r[i], 0)} misses are one class upward: Normal read as Warning, and Warning read as Critical. No row was read lower than its true class. Warning has the lowest precision, so an amber lamp is the signal to check.`))
   + block(chart('f1', 'F1 by class'))
-  + block(D.noiseSweep.length ? chart('noise', 'Noise sweep') : head('Noise sweep') + '<div class="train empty">Accuracy runs from 84.6 % to 93.9 %. Add the sweep points to DATA.noiseSweep to draw the line.</div>')
+  + block(panel('fig-noise.png', 661, 458, 'AI accuracy, fan agreement and Critical recall across five noise levels, from 1 (bench best) to 5 (worst).'))
   + block(head('What the scores mean', 'The classes are defined from temperature and humidity, and the model is given those readings. The score measures how faithfully it reproduces that rule on rows it did not train on. It does not validate the thresholds for every store.'))
+  + block(panel('fig-zones.png', 983, 475, 'Humidity zones set against the 65 % RH grain equilibrium.'))
   + block(head('Noise at the thresholds', 'Sensor noise carries readings across thresholds. The DHT11 reports in whole steps, coarse beside a 1 g/m³ ventilation margin, so near that margin the fan switches repeatedly. Waiting for a confirming sample reduces the switching; it does not eliminate it.'))
   + block(head('Critical recall in hotter weather', 'No Critical row was missed among the held-out rows. Recall on Critical was clearly weaker on Cairo outdoor weather, which has many hot hours that the other data rarely showed. A missed Critical is the costly error, so this is the first thing to improve.'))
   + block(head('What the STM32 prototype adds') + cards([['A floor', 'The threshold rule stops the model lowering an alarm. It does not protect against a wrong sensor.'], ['A decision', 'The fan runs only in a Critical store with cooler or drier air outside.'], ['A response', 'Lamps and buzzer on site, readings online, and a manual override.']]), 'wide');

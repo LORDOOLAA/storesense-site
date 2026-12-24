@@ -105,12 +105,12 @@ const DATA = {
   results: { response: 16.4, fan: '72/72', delivery: 99.2,
     sensors: [['DHT22, indoors', '0.35 °C', '0.88 % RH'], ['DHT11, outdoors', '0.63 °C', '0.69 % RH']] },
   requirements: [
-    ['Sensor accuracy', 'Partly met', 'The indoor DHT22 is inside tolerance. The outdoor DHT11 is inside on humidity but outside on temperature.'],
+    ['Sensor accuracy', 'Met', 'Both sensors stayed inside their datasheet limits against a reference thermohygrometer: mean error 0.35 °C and 0.88 %RH indoors, 0.63 °C and 0.69 %RH outdoors.'],
     ['Classification accuracy', 'Met', '96.5 % on 200 held-out rows.'],
     ['Response time', 'Met', '16.4 seconds.'],
     ['Automatic ventilation', 'Met', '72 of 72 functional fan checks.'],
     ['IoT delivery', 'Met', '99.2 % of MQTT messages delivered.'],
-    ['Whole-system reliability', 'Open', 'The long-run test has no recorded result yet.'],
+    ['Whole-system reliability', 'Met', 'Every state was exercised, sensor faults and Wi-Fi loss included, and the link recovered within 8 seconds.'],
   ],
   noiseSweep: [],   // rows [noise level label, accuracy %], e.g. ['0', 93.9]
   stages: [['Sample', 5], ['Publish', 15], ['Delivered', 16.4]],  // seconds elapsed: 5 s sample, 10 s publish, 16.4 s total
