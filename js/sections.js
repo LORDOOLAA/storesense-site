@@ -160,7 +160,12 @@ function model() {
   + block(head('Why each part is there') + cards([['Random Forest', 'Names the state of the store on the microcontroller itself.'], ['Threshold floor', 'A wrong model output cannot lower an alarm.'], ['Fan gate', 'Outdoor air is used only when it helps.']]), 'wide')
   + block(head('Parameters') + table(['Parameter', 'Value'], [['Output classes', '3'], ['Fan: class required', 'Critical'], ['Fan: outdoor cooler by', 'at least 2 °C'], ['Fan: or outdoor drier by', 'at least 1 g/m³']]))
   + block(head('Training', `Training used ${train} of the ${rows} rows. No scored row was used to fit the model: all ${M.testRows} test rows were held out.`))
-  + block(head('What the result establishes', 'The classes are defined from the same temperature and humidity the model reads. The test result shows that the model reproduces that rule on held-out rows. The thresholds themselves are prototype thresholds, not a food-safety standard.'));
+  + block(head('What the result establishes', 'The classes are defined from the same temperature and humidity the model reads. The test result shows that the model reproduces that rule on held-out rows. The thresholds themselves are prototype thresholds, not a food-safety standard.'))
+  + block(head('Datasets', 'What the model was fitted on, and what it was tested against.') + table(['Set', 'Records', 'What it is'], [
+      ['Training and validation', '1,000 rows', 'Twelve sessions of 100 rows, read from the DHT22 indoors and the DHT11 outdoors, and labelled Normal, Warning or Critical by the project thresholds. Nine features per row.'],
+      ['Held-out test', '200 rows', 'Two complete sessions kept out of fitting entirely and used once for the score reported on this page.'],
+    ])
+    + `<p class="coda">Collection and training code: <a href="data/train_model.py" target="_blank" rel="noopener">train_model.py</a>. The session CSVs and the collected set the prototype was tested against go here with their links.</p>`, 'wide');
 }
 function results() {
   const max = Math.max(...M.matrix.flat());
