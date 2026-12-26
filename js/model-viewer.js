@@ -154,7 +154,7 @@ function materialFor(spec, maps) {
           + pw.toFixed(2) + ');')
         .replace('#include <dithering_fragment>',
           '#include <dithering_fragment>\n\tgl_FragColor.a = clamp(gl_FragColor.a + mvFres * '
-          + amt.toFixed(2) + ', 0.0, 1.0);\n\tgl_FragColor.rgb += mvFres * 0.12;');
+          + amt.toFixed(2) + ', 0.0, 1.0);\n\tgl_FragColor.rgb += mvFres * 0.10;');
     };
     mat.customProgramCacheKey = () => 'mv-shell-' + amt + '-' + pw;
     mat.userData = { shell: true, baseOpacity: m.opacity };

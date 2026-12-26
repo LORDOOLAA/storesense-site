@@ -17,8 +17,8 @@
   const M = {
     /* the tub and the lid are clear polypropylene: nearly colourless face-on, with the
        shader adding a fresnel sheen so the walls and the rim read at grazing angles */
-    tub:       { color: '#e8f6f9', roughness: .055, metalness: 0, opacity: .10, clearcoat: 1, clearcoatRoughness: .03, ior: 1.5, env: 2.9, fresnel: 1.6, fresnelPow: 1.55, shellOpacity: .40 },
-    lid:       { color: '#e6f2f5', roughness: .09, metalness: 0, opacity: .13, clearcoat: 1, clearcoatRoughness: .05, ior: 1.5, env: 2.6, fresnel: 1.35, fresnelPow: 1.7, shellOpacity: .44 },
+    tub:       { color: '#e8f6f9', roughness: .055, metalness: 0, opacity: .10, clearcoat: 1, clearcoatRoughness: .03, ior: 1.5, env: 2.9, fresnel: 1.42, fresnelPow: 1.9, shellOpacity: .40 },
+    lid:       { color: '#e6f2f5', roughness: .09, metalness: 0, opacity: .13, clearcoat: 1, clearcoatRoughness: .05, ior: 1.5, env: 2.6, fresnel: 1.08, fresnelPow: 2.15, shellOpacity: .44 },
     clip:      { color: '#5c3f9c', roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .25 },
     /* four walnut panels, each with its own grain scale and a slightly different tone,
        so the box does not carry the same patch of grain twice */
