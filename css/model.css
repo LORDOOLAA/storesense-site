@@ -3,9 +3,11 @@
 
 /* a soft wash behind the canvas, so the studio has a horizon rather than a void */
 .mv-view {
+  border-radius: 18px;
   background:
-    radial-gradient(118% 92% at 50% 40%, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .28) 42%, rgba(241, 244, 243, 0) 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, .35) 0%, rgba(241, 244, 243, 0) 55%);
+    radial-gradient(66% 42% at 50% 70%, rgba(255, 255, 255, .42) 0%, rgba(255, 255, 255, 0) 70%),
+    linear-gradient(180deg, #b9c4c0 0%, #c2cdc9 50%, #cdd7d3 62%, #cfd8d5 70%, #bcc7c3 88%, #adb8b4 100%);
+  box-shadow: inset 0 0 0 1px rgba(29, 74, 63, .08);
 }
 .mv-canvas { background: transparent; }
 
@@ -13,10 +15,18 @@
 .mv-lab { transition: background .3s var(--ease-out), border-color .3s var(--ease-out); }
 .mv-lab:hover { background: rgba(255, 255, 255, .98); border-color: var(--pine-40); }
 
+/* the no-WebGL still keeps the paper it was rendered on, so that path looks as it always did */
+.mv-fallback { background: var(--frost); border-radius: 18px; }
+
 /* the still image takes the same wash */
 .mv-fallback img { border-radius: 14px; }
 
 @media (max-width: 720px) {
   .mv-stage.mv-narrow .mv-labels { max-height: 30vh; overflow: hidden; }
-  .mv-view { background: radial-gradient(120% 80% at 50% 38%, rgba(255, 255, 255, .7) 0%, rgba(241, 244, 243, 0) 70%); }
+  .mv-view {
+    border-radius: 14px;
+    background:
+      radial-gradient(78% 46% at 50% 68%, rgba(255, 255, 255, .40) 0%, rgba(255, 255, 255, 0) 70%),
+      linear-gradient(180deg, #b9c4c0 0%, #c2cdc9 50%, #cdd7d3 62%, #cfd8d5 70%, #bcc7c3 88%, #adb8b4 100%);
+  }
 }
