@@ -95,7 +95,7 @@ const BUILD = [
   ['build-02.jpg', 1152, 864, 'Case assembled inside the enclosure'],
   ['build-03.jpg', 1280, 720, 'Wiring the controller on the breadboard'],
   ['build-04.jpg', 1152, 864, 'Routing power and signal'],
-  ['build-05.jpg', 1152, 864, 'Fitting the Wi-Fi module'],
+  ['build-05.jpg', 1152, 864, 'Fitting the Bluetooth module'],
   ['build-06.jpg', 1152, 864, 'Sensor routed through the lid'],
   ['build-07.jpg', 1152, 864, 'Fan mounted on the enclosure'],
   ['build-08.jpg', 1152, 864, 'Closed build, every side'],

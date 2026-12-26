@@ -18,6 +18,6 @@ fig-zones.png      Humidity zones against the grain equilibrium
 fig-confusion.png  Confusion matrix on the held-out rows
 fig-tolerance.png  Share of readings inside tolerance, typical and worst noise
 
-build.mp4          Construction video, parts to the finished build, 26 seconds
+build.mp4          Construction video, parts to the finished build, 31 seconds
 build-poster.jpg   Poster frame for the video
 build-01.jpg ... build-10.jpg   Construction photographs, in build order
