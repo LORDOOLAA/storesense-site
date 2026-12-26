@@ -28,9 +28,48 @@ function idea() {
   + block(panel('fig-workflow.png', 511, 734, 'System workflow, from sensing to the fan, the dashboard and alerts.'));
 }
 
+/* The wiring, in one place: the flat pin map, the connections table and the 3D diagram
+   are all drawn from these rows, so no line on the page can disagree with another. */
+const MODULES = [
+  { id: 'dht22', name: 'DHT22 indoor', rows: [{ pin: 'PA1', part: 'DHT22 indoor', carries: 'Indoor temperature and humidity data' }] },
+  { id: 'dht11', name: 'DHT11 outdoor', rows: [{ pin: 'PA4', part: 'DHT11 outdoor', carries: 'Outdoor temperature and humidity data' }] },
+  { id: 'esp', name: 'ESP-01S Wi-Fi', rows: [{ pin: 'PA9', part: 'ESP-01S RX', carries: 'Serial data to the radio' }, { pin: 'PA10', part: 'ESP-01S TX', carries: 'Serial data from the radio' }] },
+  { id: 'button', name: 'Override button', rows: [{ pin: 'PA0', part: 'Override button', carries: 'Manual fan override input' }] },
+  { id: 'fan', name: 'MOSFET and fan', rows: [{ pin: 'PA8', part: 'MOSFET gate', carries: 'Fan on/off signal' }] },
+  { id: 'green', name: 'Green LED', rows: [{ pin: 'PB12', part: 'Green LED', carries: 'Normal lamp' }] },
+  { id: 'yellow', name: 'Yellow LED', rows: [{ pin: 'PB13', part: 'Yellow LED', carries: 'Warning lamp' }] },
+  { id: 'red', name: 'Red LED', rows: [{ pin: 'PB14', part: 'Red LED', carries: 'Critical lamp' }] },
+  { id: 'buzzer', name: 'Buzzer driver', rows: [{ pin: 'PB15', part: 'Buzzer driver', carries: 'Alarm signal' }] },
+];
+const PIN_ORDER = ['PA0', 'PA1', 'PA4', 'PA8', 'PA9', 'PA10', 'PB12', 'PB13', 'PB14', 'PB15'];
+const CONN = (() => {
+  const all = [];
+  MODULES.forEach(m => m.rows.forEach(r => all.push([r.pin, r.part, r.carries])));
+  return PIN_ORDER.map(p => all.find(r => r[0] === p));
+})();
+const PINS = ['dht22', 'dht11', 'esp', 'button', 'fan', 'green', 'yellow', 'red', 'buzzer']
+  .map(id => MODULES.find(m => m.id === id))
+  .map(m => [m.name, m.rows.map(r => r.pin).join(' · ')]);
+
 function wiring() {
-  const L = [['DHT22 indoor', 'PA1'], ['DHT11 outdoor', 'PA4'], ['ESP-01S Wi-Fi', 'PA9 · PA10'], ['Override button', 'PA0'], ['MOSFET and fan', 'PA8'], ['Green LED', 'PB12'], ['Yellow LED', 'PB13'], ['Red LED', 'PB14'], ['Buzzer driver', 'PB15']];
+  const L = PINS;
   return `<svg class="schem pins" viewBox="0 0 340 ${L.length * 48}" role="img" aria-label="Pin map: ${L.map(x => x.join(' on ')).join(', ')}">${L.map(([a, p], i) => `<g transform="translate(0 ${i * 48})"><rect class="chip" x="2" y="4" width="104" height="38" rx="8"/><text class="chipt" x="54" y="28" text-anchor="middle">${p}</text><path class="wire" d="M106 23H166"/><rect class="node" x="166" y="4" width="172" height="38" rx="8"/><text class="nt" x="252" y="28" text-anchor="middle">${a}</text></g>`).join('')}</svg>`;
+}
+
+function pinmap3d() {
+  return `<section class="block wide rv pm-block">
+    <h3>Pin map</h3>
+    <p>The STM32F411 sits at the centre. Around it are the nine parts it drives or reads, and one curved line leaves every pin the firmware uses. Hover or tap a pin, a line or a label to follow that pin to its part. Click to hold it.</p>
+    <figure class="pm-fig">
+      <div class="pm-stage" data-pinmap>
+        <canvas class="pm-canvas" role="img" aria-label="Pin map in three dimensions: the STM32F411 Black Pill with ten pins in use, each wired to the part it serves"></canvas>
+        <svg class="pm-leaders" aria-hidden="true"></svg>
+        <div class="pm-labels"></div>
+        <div class="pm-2d" hidden>${wiring()}</div>
+      </div>
+      <figcaption><span>STM32F411 Black Pill, every pin in use</span><b>10 pins · 9 parts</b></figcaption>
+    </figure>
+  </section>`;
 }
 function fanCircuit() {
   return `<svg class="schem" viewBox="0 0 570 380" role="img" aria-label="Fan circuit: the fan sits between its supply and the MOSFET drain with a flyback diode across it; PA8 drives the gate through a series resistor with a pull-down; grounds are shared">
@@ -65,8 +104,9 @@ const BUILD = [
 ];
 function build() {
   const photos = ['Sensor module wired to the board', 'Buzzer wired on the breadboard', 'Breadboard, controller and laptop', 'Sensor module with its LED lit', 'Editor open beside the running board', 'Breadboard with sensor and buzzer'];
-  return `<section class="block wide split rv"><div>${head('Pin map')}${zoom(wiring())}</div><div>${head('The fan circuit', 'The fan starts only in a Critical store, and only when outdoor air is at least 2 °C cooler or 1 g/m³ drier.')}${zoom(fanCircuit())}</div></section>`
-  + block(head('Connections') + table(['Pin', 'Part', 'What it carries'], [['PA0', 'Override button', 'Manual fan override input'], ['PA1', 'DHT22 indoor', 'Indoor temperature and humidity data'], ['PA4', 'DHT11 outdoor', 'Outdoor temperature and humidity data'], ['PA8', 'MOSFET gate', 'Fan on/off signal'], ['PA9', 'ESP-01S RX', 'Serial data to the radio'], ['PA10', 'ESP-01S TX', 'Serial data from the radio'], ['PB12', 'Green LED', 'Normal lamp'], ['PB13', 'Yellow LED', 'Warning lamp'], ['PB14', 'Red LED', 'Critical lamp'], ['PB15', 'Buzzer driver', 'Alarm signal']]))
+  return pinmap3d()
+  + `<section class="block wide split rv"><div>${head('Pin table')}${zoom(wiring())}</div><div>${head('The fan circuit', 'The fan starts only in a Critical store, and only when outdoor air is at least 2 °C cooler or 1 g/m³ drier.')}${zoom(fanCircuit())}</div></section>`
+  + block(head('Connections') + table(['Pin', 'Part', 'What it carries'], CONN))
   + block(head('Building the prototype') + `<figure class="panel" style="--w:1000px"><div class="panel-frame"><video controls preload="metadata" poster="media/build-poster.jpg" playsinline><source src="media/build.mp4" type="video/mp4">Your browser cannot play this video.</video></div><figcaption>Prototype construction, parts to the finished build (26 seconds).</figcaption></figure>`, 'wide')
   + block(head('Construction') + `<div class="build-grid">${BUILD.map(([f, w, h, c]) => `<figure class="build"><div class="build-frame"><img src="media/${f}" alt="${c}" width="${w}" height="${h}" loading="lazy"></div><figcaption>${c}</figcaption></figure>`).join('')}</div>`, 'wide')
   + block(head('Prototype photos') + `<div class="photos">${photos.map((c, i) => slot('photo', `media/prototype-0${i + 1}.jpg`, c)).join('')}</div>`, 'wide');
@@ -256,7 +296,9 @@ function mountSection(key, root) {
   if (key === 'methods') mountMedia(root);
   if (key === 'model') mountCode(root);
   const stopCharts = Charts.mount(root, specs()), stopLive = key === 'live' ? mountLive(root) : null;
-  return () => { stopCharts(); if (stopLive) stopLive(); };
+  const stage = root.querySelector('[data-pinmap]');
+  const stopPin = stage && window.PinMap ? PinMap.mount(stage, MODULES) : null;
+  return () => { stopCharts(); if (stopLive) stopLive(); if (stopPin) stopPin(); };
 }
 Object.assign(window, { mountSection });
 })();
