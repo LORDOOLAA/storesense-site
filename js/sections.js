@@ -136,6 +136,11 @@ function mountMedia(root) {
 }
 
 const names = M.perClass.map(c => c[0]);
+// State colours: Okabe-Ito, the set that stays separable under the common
+// colour-vision deficiencies. Every use is paired with the state's name, so a
+// chart still reads in greyscale.
+const STATE = { Normal: '#009e73', Warning: '#e69f00', Critical: '#d55e00' };
+const stateCol = s => STATE[s] || '#1d4a3f';
 const col = k => M.matrix.reduce((a, r) => a + r[k], 0);
 const rec = i => M.matrix[i][i] / M.perClass[i][3] * 100, pre = i => M.matrix[i][i] / col(i) * 100;
 const f1 = i => 2 * pre(i) * rec(i) / (pre(i) + rec(i));
@@ -235,7 +240,7 @@ function results() {
   const max = Math.max(...M.matrix.flat());
   return block(`<ul class="stats">${stat(M.accuracy, '%', `accuracy on ${M.testRows} held-out rows`)}${stat(M.macroF1, '%', 'macro F1')}${stat(R.response, ' s', 'response time')}</ul>`, 'wide')
   + block(chart('perClass', 'Precision and recall by class') + table(['Class', 'Precision', 'Recall', 'Rows'], M.perClass.map(c => [c[0], c[1].toFixed(2), c[2].toFixed(2), c[3]])))
-  + block(head('Confusion matrix', 'Rows are the true class, columns the predicted class.') + `<div class="matrix" data-matrix><span></span>${names.map(x => `<em>${x}</em>`).join('')}${M.matrix.map((r, i) => `<em>${names[i]}</em>${r.map((v, j) => `<b data-v="${v}" data-a="${v / max}" data-tip="True ${names[i]}, predicted ${names[j]}: ${v} rows" style="--a:${v / max}" class="${v / max > .5 ? 'dark' : ''}">${v}</b>`).join('')}`).join('')}</div>`)
+  + block(head('Confusion matrix', 'Rows are the true class, columns the predicted class.') + `<div class="matrix" data-matrix><span></span>${names.map(x => `<em style="color:${stateCol(x)}">${x}</em>`).join('')}${M.matrix.map((r, i) => `<em style="color:${stateCol(names[i])}">${names[i]}</em>${r.map((v, j) => `<b data-v="${v}" data-a="${v / max}" data-tip="True ${names[i]}, predicted ${names[j]}: ${v} rows" style="--a:${v / max}" class="${v / max > .5 ? 'dark' : ''}">${v}</b>`).join('')}`).join('')}</div>`)
   + block(chart('steps', 'Response time', 'Seconds elapsed from sensor sample to delivered reading.'))
   + block(chart('temp', 'Mean temperature error') + chart('hum', 'Mean humidity error'))
   + block(panel('fig-tolerance.png', 663, 331, 'Share of readings inside tolerance, at typical and worst sensor noise.'))
@@ -255,11 +260,13 @@ function analysis() {
 function specs() {
   const sensor = k => ({ unit: k === 1 ? ' °C' : ' % RH', dec: 2, max: 1, rows: R.sensors.map(s => [s[0], parseFloat(s[k])]) });
   const pct = rows => ({ unit: ' %', dec: 1, max: 100, rows });
-  return { temp: sensor(1), hum: sensor(2), f1: pct(names.map((n, i) => [n, f1(i)])),
-    perClass: { type: 'grouped', unit: ' %', dec: 1, min: 0, max: 100, labels: names, series: [{ name: 'Precision', values: names.map((n, i) => pre(i)) }, { name: 'Recall', values: names.map((n, i) => rec(i)) }] },
+  return { temp: sensor(1), hum: sensor(2), f1: { ...pct(names.map((n, i) => [n, f1(i)])), rowColors: names.map(stateCol) },
+    perClass: { type: 'grouped', unit: ' %', dec: 1, min: 0, max: 100, labels: names, labelColors: names.map(stateCol), series: [{ name: 'Precision', values: names.map((n, i) => pre(i)) }, { name: 'Recall', values: names.map((n, i) => rec(i)) }] },
     steps: { type: 'line', step: true, unit: ' s', dec: 1, min: 0, max: 20, labels: D.stages.map(x => x[0]), series: [{ name: 'Elapsed', values: D.stages.map(x => x[1]) }] },
     noise: { type: 'line', unit: ' %', dec: 1, min: 80, max: 100, labels: D.noiseSweep.map(x => x[0]), series: [{ name: 'Accuracy', values: D.noiseSweep.map(x => x[1]) }] },
-    miss: { unit: ' rows', dec: 0, max: 8, rows: names.flatMap((a, i) => names.map((b, j) => [`${a} read as ${b}`, M.matrix[i][j]]).filter((_, j) => j !== i && Math.abs(i - j) === 1)) } };
+    miss: { unit: ' rows', dec: 0, max: 8,
+      rows: names.flatMap((a, i) => names.map((b, j) => [`${a} read as ${b}`, M.matrix[i][j]]).filter((_, j) => j !== i && Math.abs(i - j) === 1)),
+      rowColors: names.flatMap((a, i) => names.map((b, j) => [a, j]).filter(([, j]) => j !== i && Math.abs(i - j) === 1).map(() => stateCol(a))) } };
 }
 
 function conclusion() {

@@ -19,6 +19,21 @@
       --olive: #8d9e24;
       --olive-dark: #6d7f1c;
       --rust: #a3301f;
+
+      /* State colours: Okabe-Ito, the set that stays separable under the
+         common colour-vision deficiencies. A state is always named in words
+         beside its colour, so the dashboard also reads in greyscale. The
+         -ink shades are the same hues darkened for small text on white. */
+      --normal: #009e73;
+      --warning: #e69f00;
+      --critical: #d55e00;
+      --normal-ink: #00805d;
+      --warning-ink: #8a6000;
+      --critical-ink: #a8480c;
+      --normal-12: rgba(0, 158, 115, .12);
+      --warning-16: rgba(230, 159, 0, .18);
+      --critical-12: rgba(213, 94, 0, .12);
+      --critical-06: rgba(213, 94, 0, .06);
       --pine-08: rgba(29, 74, 63, .08);
       --pine-14: rgba(29, 74, 63, .14);
       --pine-40: rgba(29, 74, 63, .4);
@@ -274,14 +289,14 @@
       transition: background .25s ease, border-color .25s ease;
     }
 
-    .lamp-green.active { border-color: var(--pine-40); }
-    .lamp-green.active .bulb { background: var(--pine); border-color: var(--pine); }
+    .lamp-green.active { border-color: rgba(0, 158, 115, .5); }
+    .lamp-green.active .bulb { background: var(--normal); border-color: var(--normal); }
 
-    .lamp-yellow.active { border-color: rgba(141, 158, 36, .55); }
-    .lamp-yellow.active .bulb { background: var(--olive); border-color: var(--olive); }
+    .lamp-yellow.active { border-color: rgba(230, 159, 0, .55); }
+    .lamp-yellow.active .bulb { background: var(--warning); border-color: var(--warning); }
 
-    .lamp-red.active { border-color: rgba(163, 48, 31, .55); }
-    .lamp-red.active .bulb { background: var(--rust); border-color: var(--rust); }
+    .lamp-red.active { border-color: rgba(213, 94, 0, .55); }
+    .lamp-red.active .bulb { background: var(--critical); border-color: var(--critical); }
 
     .lamp-label {
       font: 600 11.5px/1.3 var(--sans);
@@ -304,11 +319,11 @@
       min-height: 118px;
     }
 
-    .action-box.normal { border-left-color: var(--pine); }
-    .action-box.medium { border-left-color: var(--olive); }
+    .action-box.normal { border-left-color: var(--normal); }
+    .action-box.medium { border-left-color: var(--warning); }
     .action-box.high {
-      border-left-color: var(--rust);
-      background: rgba(163, 48, 31, .05);
+      border-left-color: var(--critical);
+      background: var(--critical-06);
     }
 
     .action-heading {
@@ -356,13 +371,13 @@
     }
 
     .actuator-card.buzzer-on {
-      border-color: rgba(163, 48, 31, .5);
-      background: rgba(163, 48, 31, .06);
+      border-color: rgba(213, 94, 0, .5);
+      background: var(--critical-06);
     }
 
     .actuator-card.fan-on {
-      border-color: rgba(141, 158, 36, .5);
-      background: rgba(141, 158, 36, .07);
+      border-color: rgba(230, 159, 0, .45);
+      background: rgba(230, 159, 0, .07);
     }
 
     .actuator-name {
@@ -597,10 +612,12 @@
       margin-left: 0;
     }
 
-    .k-hin { background: var(--pine); }
-    .k-hout { background: var(--slate); }
-    .k-tin { background: var(--olive); }
-    .k-tout { background: var(--rust); }
+    .k-in { background: var(--pine); }
+    .k-out {
+      background: none;
+      border-top: 2px dashed var(--slate);
+      height: 0;
+    }
 
     .chart-wrap {
       position: relative;
@@ -630,8 +647,8 @@
       border-top: 1px dashed currentColor;
     }
 
-    .chart-foot .th-warn { color: var(--olive-dark); }
-    .chart-foot .th-crit { color: var(--rust); }
+    .chart-foot .th-warn { color: var(--warning-ink); }
+    .chart-foot .th-crit { color: var(--critical-ink); }
 
     .chart-empty {
       position: absolute;
@@ -888,7 +905,7 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
           <div class="chart-block">
             <div class="chart-head">
               <span class="chart-name">Humidity <em>% RH</em></span>
-              <span class="chart-key"><i class="k k-hin"></i>Inside silo<i class="k k-hout"></i>Outside</span>
+              <span class="chart-key"><i class="k k-in"></i>Inside silo<i class="k k-out"></i>Outside</span>
             </div>
             <div class="chart-wrap">
               <canvas id="humChart"></canvas>
@@ -909,7 +926,7 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
           <div class="chart-block">
             <div class="chart-head">
               <span class="chart-name">Temperature <em>&deg;C</em></span>
-              <span class="chart-key"><i class="k k-tin"></i>Inside silo<i class="k k-tout"></i>Outside</span>
+              <span class="chart-key"><i class="k k-in"></i>Inside silo<i class="k k-out"></i>Outside</span>
             </div>
             <div class="chart-wrap">
               <canvas id="tempChart"></canvas>
@@ -975,7 +992,15 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
     const tempInSeries = [];
     const tempOutSeries = [];
 
-    const INK = { pine: "#1d4a3f", slate: "#58675f", olive: "#8d9e24", rust: "#a3301f" };
+    const INK = { pine: "#1d4a3f", slate: "#58675f" };
+
+    // State, in colour and in words. The mark takes the Okabe-Ito hue; small
+    // text takes the darker shade of the same hue so it stays legible on white.
+    const STATE = {
+      normal: { mark: "#009e73", ink: "#00805d", wash: "rgba(0, 158, 115, 0.12)" },
+      medium: { mark: "#e69f00", ink: "#8a6000", wash: "rgba(230, 159, 0, 0.18)" },
+      high: { mark: "#d55e00", ink: "#a8480c", wash: "rgba(213, 94, 0, 0.12)" }
+    };
 
     function ink(hex, alpha) {
       const n = parseInt(hex.slice(1), 16);
@@ -1185,10 +1210,10 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
       min: 20,
       max: 100,
       thresholds: [
-        { value: 60, bandTo: 100, bandColor: "rgba(141, 158, 36, 0.05)" },
-        { value: 60, color: "rgba(141, 158, 36, 0.8)", label: "60% warning" },
-        { value: 70, bandTo: 100, bandColor: "rgba(163, 48, 31, 0.06)" },
-        { value: 70, color: "rgba(163, 48, 31, 0.8)", label: "70% critical" }
+        { value: 60, bandTo: 100, bandColor: "rgba(230, 159, 0, 0.06)" },
+        { value: 60, color: "rgba(230, 159, 0, 0.85)", label: "60% warning" },
+        { value: 70, bandTo: 100, bandColor: "rgba(213, 94, 0, 0.07)" },
+        { value: 70, color: "rgba(213, 94, 0, 0.85)", label: "70% critical" }
       ],
       datasets: [
         {
@@ -1226,22 +1251,22 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
       min: 15,
       max: 35,
       thresholds: [
-        { value: 25, bandTo: 40, bandColor: "rgba(141, 158, 36, 0.05)" },
-        { value: 25, color: "rgba(141, 158, 36, 0.8)", label: "25\u00b0C warning" },
-        { value: 30, bandTo: 40, bandColor: "rgba(163, 48, 31, 0.06)" },
-        { value: 30, color: "rgba(163, 48, 31, 0.8)", label: "30\u00b0C critical" }
+        { value: 25, bandTo: 40, bandColor: "rgba(230, 159, 0, 0.06)" },
+        { value: 25, color: "rgba(230, 159, 0, 0.85)", label: "25\u00b0C warning" },
+        { value: 30, bandTo: 40, bandColor: "rgba(213, 94, 0, 0.07)" },
+        { value: 30, color: "rgba(213, 94, 0, 0.85)", label: "30\u00b0C critical" }
       ],
       datasets: [
         {
           label: "Inside",
           data: tempInSeries,
-          borderColor: INK.olive,
-          backgroundColor: lineFill(INK.olive, 0.18),
+          borderColor: INK.pine,
+          backgroundColor: lineFill(INK.pine, 0.18),
           fill: true,
           borderWidth: 2.6,
           tension: 0.35,
           pointRadius: 2.6,
-          pointBackgroundColor: INK.olive,
+          pointBackgroundColor: INK.pine,
           pointBorderColor: "#ffffff",
           pointBorderWidth: 1.2,
           pointHoverRadius: 4.5
@@ -1249,8 +1274,8 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
         {
           label: "Outside",
           data: tempOutSeries,
-          borderColor: INK.rust,
-          backgroundColor: ink(INK.rust, 0.06),
+          borderColor: INK.slate,
+          backgroundColor: ink(INK.slate, 0.06),
           fill: false,
           borderWidth: 1.9,
           borderDash: [5, 4],
@@ -1455,6 +1480,12 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
       document.getElementById("humOutBar").style.width = "0%";
       document.getElementById("tempInBar").style.width = "0%";
       document.getElementById("tempOutBar").style.width = "0%";
+      ["humInVal", "humOutVal", "tempInVal", "tempOutVal"].forEach((id) => {
+        document.getElementById(id).style.color = "";
+      });
+      ["humInBar", "humOutBar", "tempInBar", "tempOutBar"].forEach((id) => {
+        document.getElementById(id).style.background = "";
+      });
     }
 
     function setConnectionUI(connected, labelText) {
@@ -1758,46 +1789,28 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
       actionBox.classList.add(level);
       document.getElementById("threeLineMessage").textContent = MESSAGES_3_LINES[level];
 
-      if (level === "normal") {
-        badge.textContent = "NORMAL";
-        badge.style.background = "rgba(29, 74, 63, 0.10)";
-        badge.style.color = "#1d4a3f";
-        actionTitle.textContent = "NORMAL CONDITION — SILO GUIDANCE (3 LINES)";
-        actionTitle.style.color = "#1d4a3f";
-      } else if (level === "medium") {
-        badge.textContent = "MEDIUM";
-        badge.style.background = "rgba(141, 158, 36, 0.16)";
-        badge.style.color = "#6d7f1c";
-        actionTitle.textContent = "MEDIUM CONDITION — SILO GUIDANCE (3 LINES)";
-        actionTitle.style.color = "#6d7f1c";
-      } else {
-        badge.textContent = "HIGH / DANGER";
-        badge.style.background = "rgba(163, 48, 31, 0.12)";
-        badge.style.color = "#a3301f";
-        actionTitle.textContent = "HIGH / DANGER ALERT — SILO GUIDANCE (3 LINES)";
-        actionTitle.style.color = "#a3301f";
-      }
+      const state = STATE[level];
+      badge.textContent = level === "normal" ? "NORMAL" : level === "medium" ? "MEDIUM" : "HIGH / DANGER";
+      badge.style.background = state.wash;
+      badge.style.color = state.ink;
+      actionTitle.textContent = level === "normal"
+        ? "NORMAL CONDITION — SILO GUIDANCE (3 LINES)"
+        : level === "medium"
+          ? "MEDIUM CONDITION — SILO GUIDANCE (3 LINES)"
+          : "HIGH / DANGER ALERT — SILO GUIDANCE (3 LINES)";
+      actionTitle.style.color = state.ink;
 
       const rhBadge = document.getElementById("humidityClassBadge");
-      if (data.hIn <= 60.0) {
-        rhBadge.textContent = "RH: NORMAL (≤60%)";
-        rhBadge.style.background = "rgba(29, 74, 63, 0.10)";
-        rhBadge.style.color = "#1d4a3f";
-      } else if (data.hIn < 70.0) {
-        rhBadge.textContent = "RH: WARNING (>60%)";
-        rhBadge.style.background = "rgba(141, 158, 36, 0.16)";
-        rhBadge.style.color = "#6d7f1c";
-      } else {
-        rhBadge.textContent = "RH: CRITICAL (≥70%)";
-        rhBadge.style.background = "rgba(163, 48, 31, 0.12)";
-        rhBadge.style.color = "#a3301f";
-      }
+      const rhState = data.hIn <= 60.0 ? STATE.normal : data.hIn < 70.0 ? STATE.medium : STATE.high;
+      rhBadge.textContent = data.hIn <= 60.0 ? "RH: NORMAL (≤60%)" : data.hIn < 70.0 ? "RH: WARNING (>60%)" : "RH: CRITICAL (≥70%)";
+      rhBadge.style.background = rhState.wash;
+      rhBadge.style.color = rhState.ink;
 
       const buzzerCard = document.getElementById("buzzerCard");
       const buzzerStatus = document.getElementById("buzzerStatus");
       buzzerCard.classList.toggle("buzzer-on", buzzerOn);
       buzzerStatus.textContent = buzzerOn ? "ACTIVE / BEEPING" : "OFF (SILENT)";
-      buzzerStatus.style.color = buzzerOn ? "#a3301f" : "#58675f";
+      buzzerStatus.style.color = buzzerOn ? STATE.high.ink : "#58675f";
 
       const fanCard = document.getElementById("fanCard");
       const fanStatus = document.getElementById("fanStatus");
@@ -1819,6 +1832,15 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
       document.getElementById("humOutBar").style.width = `${Math.max(0, Math.min(100, data.hOut))}%`;
       document.getElementById("tempInBar").style.width = `${Math.max(0, Math.min(100, (data.tIn / 50) * 100))}%`;
       document.getElementById("tempOutBar").style.width = `${Math.max(0, Math.min(100, (data.tOut / 50) * 100))}%`;
+
+      // The two inside readings carry the state; the outside readings are
+      // reference values and stay neutral.
+      const humInState = data.hIn <= 60.0 ? STATE.normal : data.hIn < 70.0 ? STATE.medium : STATE.high;
+      const tempInState = data.tIn <= 25.0 ? STATE.normal : data.tIn < 30.0 ? STATE.medium : STATE.high;
+      document.getElementById("humInVal").style.color = humInState.ink;
+      document.getElementById("humInBar").style.background = humInState.mark;
+      document.getElementById("tempInVal").style.color = tempInState.ink;
+      document.getElementById("tempInBar").style.background = tempInState.mark;
 
       const nowTime = new Date().toLocaleTimeString();
       document.getElementById("lastUpdateText").textContent = `Live packet: ${nowTime}`;
