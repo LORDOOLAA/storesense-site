@@ -526,6 +526,18 @@
       display: grid;
       grid-template-columns: 1.5fr 1fr;
       gap: 20px;
+      align-items: stretch;
+    }
+
+    .grid-bottom > .card {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .grid-bottom > .card .serial-console {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 265px;
     }
 
     @media (max-width: 1024px) {
@@ -534,11 +546,125 @@
       }
     }
 
+    .chart-stack {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .chart-block {
+      min-width: 0;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .chart-name {
+      font: 500 12.5px/1.4 var(--sans);
+      color: var(--pine);
+    }
+
+    .chart-name em {
+      font-style: normal;
+      color: var(--slate);
+    }
+
+    .chart-key {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font: 500 10px/1 var(--sans);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .chart-key .k {
+      width: 14px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+      margin-left: 10px;
+    }
+
+    .chart-key .k:first-child {
+      margin-left: 0;
+    }
+
+    .k-hin { background: var(--pine); }
+    .k-hout { background: var(--slate); }
+    .k-tin { background: var(--olive); }
+    .k-tout { background: var(--rust); }
+
     .chart-wrap {
       position: relative;
-      height: 310px;
+      height: 186px;
       width: 100%;
       min-width: 0;
+    }
+
+    .chart-foot {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 7px;
+      font: 500 10px/1.4 var(--sans);
+      letter-spacing: .02em;
+      color: var(--slate);
+    }
+
+    .chart-foot .th::before {
+      content: "";
+      display: inline-block;
+      width: 14px;
+      height: 0;
+      margin-right: 6px;
+      vertical-align: middle;
+      border-top: 1px dashed currentColor;
+    }
+
+    .chart-foot .th-warn { color: var(--olive-dark); }
+    .chart-foot .th-crit { color: var(--rust); }
+
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .chart-empty > div {
+      padding: 7px 14px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.9);
+      display: grid;
+      gap: 2px;
+    }
+
+    .chart-empty strong {
+      font: 500 10px/1.4 var(--sans);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      color: var(--pine);
+    }
+
+    .chart-empty span {
+      font: 400 12px/1.5 var(--sans);
+      color: var(--slate);
+    }
+
+    .chart-empty[hidden] {
+      display: none;
     }
 
     .serial-console {
@@ -577,7 +703,7 @@
       .card { padding: 18px; border-radius: 14px; }
       .metric-card { border-radius: 14px; }
       .metric-value { font-size: 28px; }
-      .chart-wrap { height: 280px; }
+      .chart-wrap { height: 165px; }
       .serial-console { height: 220px; }
     }
 
@@ -758,8 +884,48 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
           <span class="card-title">Live Silo Trend Graph (Humidity % & Temperature °C)</span>
           <span id="streamStatusText" style="font-size: 0.78rem; color: var(--text-muted);">Idle — no data plotted</span>
         </div>
-        <div class="chart-wrap">
-          <canvas id="siloChart"></canvas>
+        <div class="chart-stack">
+          <div class="chart-block">
+            <div class="chart-head">
+              <span class="chart-name">Humidity <em>% RH</em></span>
+              <span class="chart-key"><i class="k k-hin"></i>Inside silo<i class="k k-hout"></i>Outside</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="humChart"></canvas>
+              <div id="humEmpty" class="chart-empty">
+                <div>
+                  <strong>No readings yet</strong>
+                  <span>Connect a board to plot humidity</span>
+                </div>
+              </div>
+            </div>
+            <div class="chart-foot">
+              <span class="th th-warn">60% warning</span>
+              <span class="th th-crit">70% critical</span>
+              <span>shaded bands mark the thresholds</span>
+            </div>
+          </div>
+
+          <div class="chart-block">
+            <div class="chart-head">
+              <span class="chart-name">Temperature <em>&deg;C</em></span>
+              <span class="chart-key"><i class="k k-tin"></i>Inside silo<i class="k k-tout"></i>Outside</span>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="tempChart"></canvas>
+              <div id="tempEmpty" class="chart-empty">
+                <div>
+                  <strong>No readings yet</strong>
+                  <span>Connect a board to plot temperature</span>
+                </div>
+              </div>
+            </div>
+            <div class="chart-foot">
+              <span class="th th-warn">25&nbsp;&deg;C warning</span>
+              <span class="th th-crit">30&nbsp;&deg;C critical</span>
+              <span>shaded bands mark the thresholds</span>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -809,100 +975,331 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
     const tempInSeries = [];
     const tempOutSeries = [];
 
-    const ctx = document.getElementById("siloChart").getContext("2d");
-    const siloChart = new Chart(ctx, {
-      type: "line",
-      data: {
-        labels: chartLabels,
-        datasets: [
-          {
-            label: "Inside Humidity (% RH)",
-            data: humInSeries,
-            borderColor: "#1d4a3f",
-            backgroundColor: "#1d4a3f",
-            pointBackgroundColor: "#1d4a3f",
-            borderWidth: 2.5,
-            tension: 0.35,
-            fill: { target: "origin", above: "rgba(29, 74, 63, 0.08)", below: "rgba(29, 74, 63, 0.08)" },
-            pointRadius: 2.5
-          },
-          {
-            label: "Outside Humidity (% RH)",
-            data: humOutSeries,
-            borderColor: "#58675f",
-            backgroundColor: "#58675f",
-            pointBackgroundColor: "#58675f",
-            borderWidth: 2,
-            borderDash: [5, 4],
-            tension: 0.35,
-            pointRadius: 2
-          },
-          {
-            label: "Inside Temp (°C)",
-            data: tempInSeries,
-            borderColor: "#8d9e24",
-            backgroundColor: "#8d9e24",
-            pointBackgroundColor: "#8d9e24",
-            borderWidth: 2.2,
-            tension: 0.35,
-            pointRadius: 2
-          },
-          {
-            label: "Outside Temp (°C)",
-            data: tempOutSeries,
-            borderColor: "#a3301f",
-            backgroundColor: "#a3301f",
-            pointBackgroundColor: "#a3301f",
-            borderWidth: 2,
-            borderDash: [5, 4],
-            tension: 0.35,
-            pointRadius: 2
-          }
-        ]
+    const INK = { pine: "#1d4a3f", slate: "#58675f", olive: "#8d9e24", rust: "#a3301f" };
+
+    function ink(hex, alpha) {
+      const n = parseInt(hex.slice(1), 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+
+    // Depth. The drawn line stays exactly on its reading; the shading sits
+    // under it and a little to the side, so a series reads as a raised ribbon
+    // on the plot rather than a flat stroke.
+    const plotDepth = {
+      id: "plotDepth",
+      beforeDatasetDraw(chart, args) {
+        const ds = chart.data.datasets[args.index];
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.shadowColor = ink(ds.borderColor, 0.30);
+        ctx.shadowBlur = 7;
+        ctx.shadowOffsetX = 2.5;
+        ctx.shadowOffsetY = 7;
       },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: { duration: 200 },
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: {
-            position: "top",
-            align: "start",
-            labels: {
-              color: "#1d4a3f",
+      afterDatasetDraw(chart) {
+        chart.ctx.restore();
+      }
+    };
+
+    // A faint floor on the plot area, so the shaded series have something to
+    // sit on rather than floating on flat white.
+    const plotFloor = {
+      id: "plotFloor",
+      beforeDatasetsDraw(chart) {
+        const area = chart.chartArea;
+        if (!area) return;
+        const ctx = chart.ctx;
+        const g = ctx.createLinearGradient(0, area.top, 0, area.bottom);
+        g.addColorStop(0, "rgba(255, 255, 255, 0)");
+        g.addColorStop(1, "rgba(29, 74, 63, 0.055)");
+        ctx.save();
+        ctx.fillStyle = g;
+        ctx.fillRect(area.left, area.top, area.width, area.height);
+        ctx.restore();
+      }
+    };
+
+    // The project thresholds, drawn on the scale they belong to and labelled at
+    // the left edge so they never fight the value tags at the right.
+    const thresholdLines = {
+      id: "thresholdLines",
+      beforeDatasetsDraw(chart, args, opts) {
+        const lines = (opts && opts.lines) || [];
+        const scale = chart.scales.y;
+        const area = chart.chartArea;
+        const ctx = chart.ctx;
+        if (!lines.length || !scale || !area) return;
+        ctx.save();
+        lines.forEach((line) => {
+          if (line.bandTo === undefined) return;
+          const a = scale.getPixelForValue(line.value);
+          const b = scale.getPixelForValue(line.bandTo);
+          const top = Math.max(area.top, Math.min(a, b));
+          const bottom = Math.min(area.bottom, Math.max(a, b));
+          if (bottom <= top) return;
+          ctx.fillStyle = line.bandColor;
+          ctx.fillRect(area.left, top, area.width, bottom - top);
+        });
+        lines.forEach((line) => {
+          if (line.label === undefined) return;
+          const y = scale.getPixelForValue(line.value);
+          if (y < area.top - 1 || y > area.bottom + 1) return;
+          ctx.beginPath();
+          ctx.setLineDash([4, 5]);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = line.color;
+          ctx.moveTo(area.left, y);
+          ctx.lineTo(area.right, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        });
+        ctx.restore();
+      }
+    };
+
+    // The newest reading, written at the end of its line, so the number is
+    // legible without a hover.
+    const valueTags = {
+      id: "valueTags",
+      afterDatasetsDraw(chart, args, opts) {
+        const format = (opts && opts.format) || ((v) => String(v));
+        const area = chart.chartArea;
+        const ctx = chart.ctx;
+        if (!area) return;
+        const tags = [];
+        chart.data.datasets.forEach((ds, i) => {
+          const meta = chart.getDatasetMeta(i);
+          if (!meta || meta.hidden) return;
+          const pts = meta.data;
+          const last = pts[pts.length - 1];
+          const value = ds.data[ds.data.length - 1];
+          if (!last || !Number.isFinite(value)) return;
+          tags.push({ x: last.x, y: last.y, text: format(value), color: ds.borderColor });
+        });
+        if (!tags.length) return;
+        tags.sort((a, b) => a.y - b.y);
+        for (let i = 1; i < tags.length; i++) {
+          if (tags[i].y - tags[i - 1].y < 21) tags[i].y = tags[i - 1].y + 21;
+        }
+        const spill = tags[tags.length - 1].y - (area.bottom - 9);
+        if (spill > 0) tags.forEach((t) => { t.y -= spill; });
+        ctx.save();
+        ctx.font = "600 10.5px 'Hanken Grotesk', system-ui, sans-serif";
+        ctx.textBaseline = "middle";
+        tags.forEach((t) => {
+          const w = ctx.measureText(t.text).width + 14;
+          const x = Math.min(t.x + 9, area.right - w - 1);
+          const y = Math.max(area.top + 9, Math.min(t.y, area.bottom - 9));
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y - 8.5, w, 17, 8.5);
+          else ctx.rect(x, y - 8.5, w, 17);
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = ink(t.color, 0.5);
+          ctx.stroke();
+          ctx.fillStyle = t.color;
+          ctx.textAlign = "center";
+          ctx.fillText(t.text, x + w / 2, y + 0.5);
+        });
+        ctx.restore();
+      }
+    };
+
+    Chart.register(plotFloor, plotDepth, thresholdLines, valueTags);
+
+    function lineFill(color, strength) {
+      return (context) => {
+        const chart = context.chart;
+        if (!chart.chartArea) return ink(color, 0.08);
+        const g = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+        g.addColorStop(0, ink(color, strength));
+        g.addColorStop(1, ink(color, 0.01));
+        return g;
+      };
+    }
+
+    function trendChart(canvasId, config) {
+      return new Chart(document.getElementById(canvasId).getContext("2d"), {
+        type: "line",
+        data: { labels: chartLabels, datasets: config.datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: { duration: 240 },
+          interaction: { mode: "index", intersect: false },
+          layout: { padding: { top: 8, right: 12 } },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#1d4a3f",
+              titleColor: "#f1f4f3",
+              bodyColor: "#f1f4f3",
+              cornerRadius: 8,
+              padding: 10,
               boxWidth: 10,
               boxHeight: 10,
-              padding: 14,
-              font: { family: "Hanken Grotesk", size: 13, weight: "500" }
+              usePointStyle: true,
+              titleFont: { family: "Hanken Grotesk", size: 11.5, weight: "600" },
+              bodyFont: { family: "Hanken Grotesk", size: 12 },
+              callbacks: {
+                label: (item) => ` ${item.dataset.label}: ${config.format(item.parsed.y)}`
+              }
+            },
+            plotDepth: {},
+            thresholdLines: { lines: config.thresholds },
+            valueTags: { format: config.format }
+          },
+          scales: {
+            x: {
+              ticks: {
+                color: "#8b978f",
+                maxTicksLimit: 6,
+                maxRotation: 0,
+                font: { family: "Hanken Grotesk", size: 10.5 }
+              },
+              grid: { display: false },
+              border: { color: "rgba(29, 74, 63, 0.18)" }
+            },
+            y: {
+              min: config.min,
+              max: config.max,
+              ticks: {
+                color: "#58675f",
+                maxTicksLimit: 6,
+                padding: 6,
+                font: { family: "Hanken Grotesk", size: 10.5 },
+                callback: (value) => config.tick(value)
+              },
+              grid: { color: "rgba(29, 74, 63, 0.07)" },
+              border: { display: false }
             }
-          },
-          tooltip: {
-            backgroundColor: "#1d4a3f",
-            titleColor: "#f1f4f3",
-            bodyColor: "#f1f4f3",
-            cornerRadius: 8,
-            padding: 10,
-            boxWidth: 10,
-            boxHeight: 10,
-            titleFont: { family: "Hanken Grotesk", size: 12, weight: "600" },
-            bodyFont: { family: "Hanken Grotesk", size: 12 }
-          }
-        },
-        scales: {
-          x: {
-            ticks: { color: "#58675f", maxTicksLimit: 8, font: { family: "Hanken Grotesk", size: 11 } },
-            grid: { display: false }
-          },
-          y: {
-            suggestedMin: 0,
-            suggestedMax: 100,
-            ticks: { color: "#58675f", font: { family: "Hanken Grotesk", size: 11 } },
-            grid: { color: "rgba(29, 74, 63, 0.08)" }
           }
         }
-      }
+      });
+    }
+
+    const humChart = trendChart("humChart", {
+      format: (v) => `${v.toFixed(1)}%`,
+      tick: (v) => `${v}%`,
+      min: 20,
+      max: 100,
+      thresholds: [
+        { value: 60, bandTo: 100, bandColor: "rgba(141, 158, 36, 0.05)" },
+        { value: 60, color: "rgba(141, 158, 36, 0.8)", label: "60% warning" },
+        { value: 70, bandTo: 100, bandColor: "rgba(163, 48, 31, 0.06)" },
+        { value: 70, color: "rgba(163, 48, 31, 0.8)", label: "70% critical" }
+      ],
+      datasets: [
+        {
+          label: "Inside",
+          data: humInSeries,
+          borderColor: INK.pine,
+          backgroundColor: lineFill(INK.pine, 0.2),
+          fill: true,
+          borderWidth: 2.6,
+          tension: 0.35,
+          pointRadius: 2.6,
+          pointBackgroundColor: INK.pine,
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.2,
+          pointHoverRadius: 4.5
+        },
+        {
+          label: "Outside",
+          data: humOutSeries,
+          borderColor: INK.slate,
+          backgroundColor: ink(INK.slate, 0.06),
+          fill: false,
+          borderWidth: 1.9,
+          borderDash: [5, 4],
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4
+        }
+      ]
     });
+
+    const tempChart = trendChart("tempChart", {
+      format: (v) => `${v.toFixed(1)}\u00a0\u00b0C`,
+      tick: (v) => `${v}\u00b0`,
+      min: 15,
+      max: 35,
+      thresholds: [
+        { value: 25, bandTo: 40, bandColor: "rgba(141, 158, 36, 0.05)" },
+        { value: 25, color: "rgba(141, 158, 36, 0.8)", label: "25\u00b0C warning" },
+        { value: 30, bandTo: 40, bandColor: "rgba(163, 48, 31, 0.06)" },
+        { value: 30, color: "rgba(163, 48, 31, 0.8)", label: "30\u00b0C critical" }
+      ],
+      datasets: [
+        {
+          label: "Inside",
+          data: tempInSeries,
+          borderColor: INK.olive,
+          backgroundColor: lineFill(INK.olive, 0.18),
+          fill: true,
+          borderWidth: 2.6,
+          tension: 0.35,
+          pointRadius: 2.6,
+          pointBackgroundColor: INK.olive,
+          pointBorderColor: "#ffffff",
+          pointBorderWidth: 1.2,
+          pointHoverRadius: 4.5
+        },
+        {
+          label: "Outside",
+          data: tempOutSeries,
+          borderColor: INK.rust,
+          backgroundColor: ink(INK.rust, 0.06),
+          fill: false,
+          borderWidth: 1.9,
+          borderDash: [5, 4],
+          tension: 0.35,
+          pointRadius: 0,
+          pointHoverRadius: 4
+        }
+      ]
+    });
+
+    // Temperature gets its own scale, fitted to the readings, so a couple of
+    // degrees of drift is visible instead of flattened against a 0-100 axis.
+    function fitTempScale() {
+      const values = tempInSeries.concat(tempOutSeries).filter((v) => Number.isFinite(v));
+      let lo = 15;
+      let hi = 35;
+      if (values.length) {
+        const min = Math.min.apply(null, values);
+        const max = Math.max.apply(null, values);
+        const pad = Math.max(0.8, (max - min) * 0.22);
+        lo = Math.floor(min - pad);
+        hi = Math.ceil(max + pad);
+        if (hi - lo < 6) {
+          const mid = (lo + hi) / 2;
+          lo = Math.floor(mid - 3);
+          hi = Math.ceil(mid + 3);
+        }
+      }
+      const steps = [0.5, 1, 2, 5, 10];
+      const step = steps.find((s) => (hi - lo) / s <= 5) || 10;
+      lo = Math.floor(lo / step) * step;
+      hi = Math.ceil(hi / step) * step;
+      tempChart.options.scales.y.min = lo;
+      tempChart.options.scales.y.max = hi;
+      tempChart.options.scales.y.ticks.stepSize = step;
+    }
+
+    function showEmptyStates() {
+      const empty = chartLabels.length === 0;
+      document.getElementById("humEmpty").hidden = !empty;
+      document.getElementById("tempEmpty").hidden = !empty;
+    }
+
+    function redrawCharts() {
+      showEmptyStates();
+      fitTempScale();
+      humChart.update();
+      tempChart.update();
+    }
 
     let bleDevice = null;
     let bleCharacteristic = null;
@@ -1014,7 +1411,7 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
       humOutSeries.length = 0;
       tempInSeries.length = 0;
       tempOutSeries.length = 0;
-      siloChart.update();
+      redrawCharts();
 
       document.getElementById("lampGreen").classList.remove("active");
       document.getElementById("lampYellow").classList.remove("active");
@@ -1442,7 +1839,7 @@ Once valid telemetry arrives, 3-line guidance for the active state will appear h
           tempInSeries.shift();
           tempOutSeries.shift();
         }
-        siloChart.update();
+        redrawCharts();
       }
     }
 
