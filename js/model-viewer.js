@@ -3,11 +3,17 @@
    The overlay viewer. Every mesh comes from data/parts.js through js/parts-geometry.js, the same
    spec the .glb, .obj and still image are generated from. Labels are flat HTML laid over the
    canvas: two stacked columns beside the model on a wide screen, a grid under it on a narrow one,
-   so no label can sit on top of another at any width. */
+   so no label can sit on top of another at any width.
+
+   The render is a small studio: a gradient environment for reflections, a hemisphere fill, one
+   shadow-casting key light, a shadow catcher and a soft contact shadow on the paper, ACES tone
+   mapping and MSAA. Frames are drawn on demand — while the camera moves, while the model
+   explodes, and while the pointer is down — so an idle viewer costs nothing. */
 (() => {
 const SPEC = window.STORESENSE_PARTS;
 const G = window.PartsGeometry;
 const THREE = window.THREE;
+const TX = window.StoreSenseTextures;
 
 const el = {
   root: document.querySelector('.mv'),
@@ -26,16 +32,20 @@ if (!SPEC || !G || !THREE || !el.root) return;
 
 const RAD = Math.PI / 180;
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PAPER = 0xf1f4f3;
 
-let built = null;              /* renderer, scene, camera, parts */
+let built = null;
 let open = false, raf = 0, lastFocus = null;
 let explodeTarget = 0, explodeValue = 0, tween = null;
-let yaw = SPEC.camera.yaw * RAD, pitch = SPEC.camera.pitch * RAD, zoom = 1;
+let yaw = SPEC.camera.yaw * RAD, pitch = SPEC.camera.pitch * RAD;
+let yawV = 0, pitchV = 0, zoom = 1, zoomTarget = 1;
 let d0 = 100, d1 = 100, narrow = false;
 let fps = 0, frames = 0, fpsT0 = 0;
 let failed = false;
+let needsRender = true;
 
-const target = new THREE.Vector3().fromArray(SPEC.camera.target);
+const home = new THREE.Vector3().fromArray(SPEC.camera.target);
+const target = home.clone();
 const colA = document.createElement('div');
 const colB = document.createElement('div');
 colA.className = 'mv-col mv-col-a';
@@ -62,64 +72,201 @@ function fallback() {
   if (el.leaders) el.leaders.hidden = true;
 }
 
+/* ---------- textures ---------- */
+function dataTexture(src, srgb) {
+  const canvas = document.createElement('canvas');
+  canvas.width = src.width; canvas.height = src.height;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(src.width, src.height);
+  img.data.set(src.data);
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/* ---------- materials ---------- */
+function materialFor(spec, maps) {
+  const m = spec || {};
+  const common = {
+    color: new THREE.Color(m.color || '#cccccc'),
+    roughness: m.roughness == null ? 0.7 : m.roughness,
+    metalness: m.metalness == null ? 0 : m.metalness,
+    side: THREE.FrontSide
+  };
+  if (m.map && maps[m.map]) {
+    common.map = maps[m.map];
+    common.map.repeat.set(1, 1);
+  }
+  if (m.emissive) {
+    common.emissive = new THREE.Color(m.emissive);
+    common.emissiveIntensity = m.emissiveIntensity == null ? 0.4 : m.emissiveIntensity;
+  }
+  const needsPhysical = m.transmission > 0 || m.clearcoat > 0 || m.ior;
+  let mat;
+  if (needsPhysical) {
+    mat = new THREE.MeshPhysicalMaterial(common);
+    if (m.transmission) {
+      mat.transmission = m.transmission;
+      mat.thickness = m.thickness == null ? 0.4 : m.thickness;
+      mat.ior = m.ior == null ? 1.5 : m.ior;
+      mat.attenuationDistance = 60;
+      mat.specularIntensity = 1;
+    }
+    if (m.clearcoat) {
+      mat.clearcoat = m.clearcoat;
+      mat.clearcoatRoughness = m.clearcoatRoughness == null ? 0.12 : m.clearcoatRoughness;
+    }
+  } else {
+    mat = new THREE.MeshStandardMaterial(common);
+  }
+  if (m.transmission > 0) {
+    mat.transmission = 0;
+    mat.transparent = true;
+    mat.opacity = m.opacity == null ? 0.2 : m.opacity;
+    mat.depthWrite = false;
+    mat.side = THREE.DoubleSide;
+    mat.clearcoat = 1;
+  } else if (m.opacity != null && m.opacity < 1) {
+    mat.transparent = true;
+    mat.opacity = m.opacity;
+    mat.depthWrite = false;
+    mat.side = THREE.DoubleSide;
+  }
+  mat.envMapIntensity = m.env == null ? 1 : m.env;
+  mat.name = m.color;
+  return mat;
+}
+
 /* ---------- build the scene ---------- */
 function build() {
   if (!hasGL()) { fallback(); return; }
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    renderer = new THREE.WebGLRenderer({ canvas: el.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     if (!renderer.getContext()) throw new Error('no context');
   } catch (e) { fallback(); return; }
 
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.98;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(32, 1, 1, 900);
-  scene.add(new THREE.AmbientLight(0xffffff, 2.1));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(38, 62, 48); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 1.1); fill.position.set(-52, 26, -34); scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xffffff, .8); rim.position.set(-8, -40, 30); scene.add(rim);
+
+  /* a soft studio environment, generated here so nothing is fetched */
+  if (TX && THREE.PMREMGenerator) {
+    try {
+      const src = TX.studio(256, 128);
+      const tex = dataTexture(src, true);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.wrapS = THREE.ClampToEdgeWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const env = pmrem.fromEquirectangular(tex);
+      scene.environment = env.texture;
+      pmrem.dispose();
+      tex.dispose();
+    } catch (e) { /* reflections are a bonus, not a requirement */ }
+  }
+
+  /* lights: a hemisphere fill, one key with shadows, a soft rim from behind */
+  scene.add(new THREE.HemisphereLight(0xf8f9f7, 0xd5d1c7, 0.62));
+  const key = new THREE.DirectionalLight(0xfffaf1, 3.1);
+  key.position.set(40, 52, 44);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -34; key.shadow.camera.right = 34;
+  key.shadow.camera.top = 34; key.shadow.camera.bottom = -34;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 190;
+  key.shadow.bias = -0.0006;
+  key.shadow.normalBias = 0.05;
+  key.shadow.radius = 3.5;
+  scene.add(key);
+  const fill = new THREE.DirectionalLight(0xeef3f4, 0.55);
+  fill.position.set(-46, 22, 26);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.55);
+  rim.position.set(-10, 26, -52);
+  scene.add(rim);
+
+  /* the paper: a shadow catcher plus a soft contact shadow, both on transparent canvas */
+  const catcher = new THREE.Mesh(new THREE.CircleGeometry(90, 64), new THREE.ShadowMaterial({ color: 0x2b2f2a, opacity: 0.16 }));
+  catcher.rotation.x = -Math.PI / 2;
+  catcher.position.y = -0.02;
+  catcher.receiveShadow = true;
+  scene.add(catcher);
+  if (TX) {
+    const tex = dataTexture(TX.contact(256), false);
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    const contact = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 24),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.34, depthWrite: false })
+    );
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.set(0, -0.01, 0);
+    scene.add(contact);
+  }
 
   const group = new THREE.Group();
   scene.add(group);
 
+  const maps = {};
+  if (TX) {
+    maps.wood = dataTexture(TX.wood(512), true);
+    maps.wood.anisotropy = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+  }
+
+  let triangles = 0;
   const parts = SPEC.parts.map(part => {
     const geo = G.build(part);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(geo.positions, 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(geo.normals, 3));
-    geometry.setIndex(new THREE.BufferAttribute(geo.indices, 1));
-    const opacity = part.opacity == null ? 1 : part.opacity;
-    const material = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(part.color),
-      roughness: part.roughness == null ? .8 : part.roughness,
-      metalness: part.metalness == null ? 0 : part.metalness,
-      transparent: opacity < 1,
-      opacity,
-      depthWrite: opacity >= 1,
-      side: opacity < 1 ? THREE.DoubleSide : THREE.FrontSide
+    const node = new THREE.Group();
+    node.name = part.name;
+    const meshes = geo.primitives.map(prim => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(prim.positions, 3));
+      geometry.setAttribute('normal', new THREE.BufferAttribute(prim.normals, 3));
+      geometry.setAttribute('uv', new THREE.BufferAttribute(prim.uvs, 2));
+      geometry.setIndex(new THREE.BufferAttribute(prim.indices, 1));
+      geometry.computeBoundingSphere();
+      const material = materialFor(prim.material, maps);
+      if (prim.material && prim.material.uv) {
+        /* wood grain scaled to the panel, not to the box */
+        const s = 1 / prim.material.uv;
+        const uv = geometry.getAttribute('uv');
+        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * s, uv.getY(i) * s);
+        uv.needsUpdate = true;
+      }
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = !(material.transparent || (prim.material && prim.material.transmission > 0));
+      mesh.receiveShadow = true;
+      triangles += prim.triangleCount;
+      node.add(mesh);
+      return mesh;
     });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = part.name;
-    mesh.rotation.set((part.rot[0] || 0) * RAD, (part.rot[1] || 0) * RAD, (part.rot[2] || 0) * RAD);
-    group.add(mesh);
+    node.rotation.set((part.rot[0] || 0) * RAD, (part.rot[1] || 0) * RAD, (part.rot[2] || 0) * RAD);
+    group.add(node);
 
     const dir = new THREE.Vector3().fromArray(part.explode || [0, 0, 0]);
     if (dir.lengthSq() > 0) dir.normalize();
-    const home = new THREE.Vector3().fromArray(part.at);
-    const centre = new THREE.Vector3().fromArray(geo.center).applyEuler(mesh.rotation);
+    const at = new THREE.Vector3().fromArray(part.at);
+    const centre = new THREE.Vector3().fromArray(geo.center).applyEuler(node.rotation);
 
-    /* the eight corners of the part, used to frame the camera and to anchor the label */
     const corners = [];
     for (let i = 0; i < 8; i++) {
       corners.push(new THREE.Vector3(
         i & 1 ? geo.max[0] : geo.min[0],
         i & 2 ? geo.max[1] : geo.min[1],
         i & 4 ? geo.max[2] : geo.min[2]
-      ).applyEuler(mesh.rotation));
+      ).applyEuler(node.rotation));
     }
-    return { part, mesh, geo, dir, home, centre, corners, dist: part.dist || 20 };
+    let radius = 0;
+    corners.forEach(c => { radius = Math.max(radius, c.distanceTo(centre)); });
+    return { part, node, meshes, geo, dir, home: at, centre, corners, radius, dist: part.dist || 20 };
   });
 
   /* labels */
@@ -145,7 +292,7 @@ function build() {
     p.line = line; p.dot = dot;
   });
 
-  built = { renderer, scene, camera, group, parts };
+  built = { renderer, scene, camera: new THREE.PerspectiveCamera(32, 1, 0.5, 400), group, parts, triangles, maps };
   applyExplode(0);
   layout();
 }
@@ -155,7 +302,7 @@ function applyExplode(p) {
   explodeValue = p;
   if (!built) return;
   built.parts.forEach(o => {
-    o.mesh.position.copy(o.home).addScaledVector(o.dir, o.dist * p);
+    o.node.position.copy(o.home).addScaledVector(o.dir, o.dist * p);
   });
   el.explodeBtn.setAttribute('aria-pressed', String(explodeTarget > 0.5));
   el.explodeBtn.textContent = explodeTarget > 0.5 ? 'Reassemble the model' : 'Explode the model';
@@ -167,8 +314,8 @@ function setExplode(on) {
   el.explodeBtn.setAttribute('aria-pressed', String(!!on));
   el.explodeBtn.textContent = on ? 'Reassemble the model' : 'Explode the model';
   if (reduce()) { tween = null; applyExplode(explodeTarget); dirty(); return; }
-  tween = { from: explodeValue, to: explodeTarget, start: performance.now(), ms: 900 };
-  if (!raf) loop();
+  tween = { from: explodeValue, to: explodeTarget, start: performance.now(), ms: 1100 };
+  dirty();
 }
 
 /* ---------- camera ---------- */
@@ -185,7 +332,7 @@ function project(v, camera, w, h) {
 
 /* The closest camera that still holds every part, at explode progress p. */
 function fitDistance(p, aspect) {
-  const camera = new THREE.PerspectiveCamera(32, aspect, 1, 900);
+  const camera = built.camera;
   const dir = direction();
   const points = [];
   built.parts.forEach(o => {
@@ -203,10 +350,10 @@ function fitDistance(p, aspect) {
       mx = Math.max(mx, Math.abs(v.x));
       my = Math.max(my, Math.abs(v.y));
     });
-    return Math.max(mx / 0.94, my / 0.9);
+    return Math.max(mx / 0.86, my / 0.82);
   };
-  let lo = 5, hi = 800;
-  for (let i = 0; i < 28; i++) {
+  let lo = 4, hi = 400;
+  for (let i = 0; i < 26; i++) {
     const mid = (lo + hi) / 2;
     if (at(mid) > 1) lo = mid; else hi = mid;
   }
@@ -234,7 +381,7 @@ function layout() {
 function assignSides() {
   if (!built) return;
   const w = el.view.clientWidth, h = el.view.clientHeight;
-  const camera = new THREE.PerspectiveCamera(32, w / h, 1, 900);
+  const camera = new THREE.PerspectiveCamera(32, w / h, 0.5, 400);
   camera.position.copy(target).addScaledVector(direction(), d0 * zoom);
   camera.lookAt(target);
   camera.updateProjectionMatrix();
@@ -253,7 +400,7 @@ function assignSides() {
   left.sort(byY); right.sort(byY);
   const order = narrow ? ranked.sort(byY) : left.concat(right);
   if (narrow) {
-    order.forEach((r, i) => el.labels.append(r.o.label));
+    order.forEach(r => el.labels.append(r.o.label));
   } else {
     colA.textContent = ''; colB.textContent = '';
     left.forEach(r => colA.append(r.o.label));
@@ -262,7 +409,11 @@ function assignSides() {
 }
 
 /* ---------- labels and leaders ---------- */
-let dirty = () => {};
+function dirty() {
+  needsRender = true;
+  if (open && !raf) loop();
+}
+
 function paint() {
   if (!built || failed) return;
   const sr = el.stage.getBoundingClientRect();
@@ -272,7 +423,7 @@ function paint() {
   el.leaders.setAttribute('viewBox', `0 0 ${Math.max(1, sr.width)} ${Math.max(1, sr.height)}`);
 
   built.parts.forEach(o => {
-    const world = o.mesh.position.clone().add(o.centre);
+    const world = o.node.position.clone().add(o.centre);
     const s = project(world, built.camera, w, h);
     const ax = ox + s.x, ay = oy + s.y;
     const lab = o.label;
@@ -300,17 +451,35 @@ function paint() {
 
 /* ---------- frame loop ---------- */
 function loop() {
-  raf = requestAnimationFrame(loop);
+  raf = 0;
   if (!built || !open || document.hidden) return;
   const now = performance.now();
+  const soft = !reduce();
+  let moving = false;
 
   if (tween) {
     const t = Math.min(1, (now - tween.start) / tween.ms);
     const e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
     applyExplode(tween.from + (tween.to - tween.from) * e);
     if (t >= 1) { applyExplode(tween.to); tween = null; }
-    dirty();
+    moving = true;
   }
+
+  /* orbit damping, and a smoothed zoom */
+  if (soft && (Math.abs(yawV) > 1e-4 || Math.abs(pitchV) > 1e-4)) {
+    yaw += yawV; pitch += pitchV;
+    yawV *= 0.90; pitchV *= 0.90;
+    pitch = Math.min(1.28, Math.max(-0.12, pitch));
+    moving = true;
+  } else if (!soft) { yawV = pitchV = 0; }
+  if (Math.abs(zoom - zoomTarget) > 1e-4) {
+    zoom += (zoomTarget - zoom) * (soft ? 0.18 : 1);
+    if (Math.abs(zoom - zoomTarget) < 1e-4) zoom = zoomTarget;
+    moving = true;
+  }
+
+  if (!needsRender && !moving) { raf = 0; return; }
+  needsRender = false;
 
   const cam = built.camera;
   const dist = (d0 + (d1 - d0) * explodeValue) * zoom;
@@ -322,6 +491,7 @@ function loop() {
 
   frames++;
   if (now - fpsT0 > 400) { fps = frames * 1000 / (now - fpsT0); frames = 0; fpsT0 = now; }
+  raf = requestAnimationFrame(loop);
 }
 
 /* ---------- open and close ---------- */
@@ -333,7 +503,7 @@ function openViewer() {
   document.body.classList.add('mv-open');
   requestAnimationFrame(() => {
     layout();
-    if (built) { if (!raf) loop(); }
+    if (built) { fpsT0 = performance.now(); frames = 0; dirty(); }
     el.closeBtn.focus({ preventScroll: true });
   });
 }
@@ -353,11 +523,11 @@ let pinchStart = 0, zoomStart = 1, dragged = 0;
 function onDown(e) {
   el.canvas.setPointerCapture?.(e.pointerId);
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  dragged = 0;
+  dragged = 0; yawV = pitchV = 0;
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     pinchStart = Math.hypot(a.x - b.x, a.y - b.y);
-    zoomStart = zoom;
+    zoomStart = zoomTarget;
   }
 }
 function onMove(e) {
@@ -369,10 +539,11 @@ function onMove(e) {
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinchStart > 0) zoom = Math.min(2.6, Math.max(.5, zoomStart * (pinchStart / Math.max(1, d))));
+    if (pinchStart > 0) zoomTarget = Math.min(3.2, Math.max(.45, zoomStart * (pinchStart / Math.max(1, d))));
   } else {
-    yaw -= dx * 0.0062;
-    pitch = Math.min(1.32, Math.max(-0.25, pitch + dy * 0.0062));
+    yaw -= dx * 0.0055;
+    pitch = Math.min(1.28, Math.max(-0.12, pitch + dy * 0.0055));
+    yawV = -dx * 0.0016; pitchV = dy * 0.0012;
     assignSides();
   }
   dirty();
@@ -380,11 +551,10 @@ function onMove(e) {
 function onUp(e) {
   pointers.delete(e.pointerId);
   if (pointers.size < 2) pinchStart = 0;
-  if (pointers.size === 0 && dragged < 6) { /* a tap does nothing yet */ }
 }
 function onWheel(e) {
   e.preventDefault();
-  zoom = Math.min(2.6, Math.max(.5, zoom * Math.exp(-e.deltaY * 0.0012)));
+  zoomTarget = Math.min(3.2, Math.max(.45, zoomTarget * Math.exp(-e.deltaY * 0.0011)));
   dirty();
 }
 
@@ -410,12 +580,12 @@ addEventListener('keydown', e => {
   if (e.key === 'Tab') return;
   e.stopPropagation();
   if (e.key === 'Escape') { e.preventDefault(); closeViewer(); return; }
-  if (e.key === 'ArrowLeft') { yaw += 0.06; assignSides(); dirty(); e.preventDefault(); }
-  if (e.key === 'ArrowRight') { yaw -= 0.06; assignSides(); dirty(); e.preventDefault(); }
-  if (e.key === 'ArrowUp') { pitch = Math.min(1.32, pitch + 0.04); dirty(); e.preventDefault(); }
-  if (e.key === 'ArrowDown') { pitch = Math.max(-0.25, pitch - 0.04); dirty(); e.preventDefault(); }
-  if (e.key === '+' || e.key === '=') { zoom = Math.min(2.6, zoom * 1.1); dirty(); e.preventDefault(); }
-  if (e.key === '-' || e.key === '_') { zoom = Math.max(.5, zoom / 1.1); dirty(); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { yaw += 0.07; assignSides(); dirty(); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { yaw -= 0.07; assignSides(); dirty(); e.preventDefault(); }
+  if (e.key === 'ArrowUp') { pitch = Math.min(1.28, pitch + 0.05); dirty(); e.preventDefault(); }
+  if (e.key === 'ArrowDown') { pitch = Math.max(-0.12, pitch - 0.05); dirty(); e.preventDefault(); }
+  if (e.key === '+' || e.key === '=') { zoomTarget = Math.min(3.2, zoomTarget * 1.12); dirty(); e.preventDefault(); }
+  if (e.key === '-' || e.key === '_') { zoomTarget = Math.max(.45, zoomTarget / 1.12); dirty(); e.preventDefault(); }
   if (e.key === ' ' || e.key === 'Enter') {
     if (document.activeElement === el.explodeBtn) return;
     e.preventDefault(); setExplode(explodeTarget < 0.5);
@@ -423,6 +593,39 @@ addEventListener('keydown', e => {
 }, true);
 
 new ResizeObserver(() => { if (open) layout(); }).observe(el.stage);
+
+/* ---------- a framed close-up, used by the build's own verification ---------- */
+function focus(partId, opts) {
+  if (!built) return false;
+  const o = partId ? built.parts.find(p => p.part.id === partId) : null;
+  if (!o) {
+    target.copy(home);
+    zoomTarget = 1;
+    zoom = reduce() ? 1 : zoom;
+    assignSides();
+    dirty();
+    return true;
+  }
+  target.copy(o.home).add(o.centre);
+  const d = (o.radius * 1.9) / Math.tan((built.camera.fov * RAD) / 2);
+  zoomTarget = Math.min(3.2, Math.max(.45, d / d0));
+  if (opts && opts.zoom) zoomTarget = Math.min(3.2, Math.max(.45, zoomTarget * opts.zoom));
+  if (reduce()) zoom = zoomTarget;
+  assignSides();
+  dirty();
+  return true;
+}
+
+function view(opts) {
+  if (!built) return false;
+  if (opts && opts.yaw != null) yaw = opts.yaw * RAD;
+  if (opts && opts.pitch != null) pitch = Math.min(1.28, Math.max(-0.12, opts.pitch * RAD));
+  if (opts && opts.zoom != null) { zoomTarget = opts.zoom; if (reduce()) zoom = zoomTarget; }
+  yawV = pitchV = 0;
+  assignSides();
+  dirty();
+  return true;
+}
 
 /* ---------- what the verification step reads ---------- */
 function overlaps() {
@@ -438,10 +641,13 @@ function overlaps() {
   }
   return hits;
 }
+
 window.ModelViewer = {
   open: openViewer,
   close: closeViewer,
   explode: on => setExplode(!!on),
+  focus: (id, opts) => focus(id, opts),
+  view: opts => view(opts),
   stats: () => ({
     parts: built ? built.parts.length : 0,
     webgl: !!built,
@@ -453,6 +659,9 @@ window.ModelViewer = {
     narrow,
     labels: [...el.labels.querySelectorAll('.mv-lab')].filter(n => n.offsetParent).length,
     overlaps: overlaps(),
+    triangles: built ? built.triangles : 0,
+    calls: built ? built.renderer.info.render.calls : 0,
+    zoom: +zoom.toFixed(3),
     stage: [el.stage.clientWidth, el.stage.clientHeight],
     canvas: [el.canvas.clientWidth, el.canvas.clientHeight]
   })

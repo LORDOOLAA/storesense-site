@@ -1,0 +1,22 @@
+/* StoreSense — the 3D model overlay.
+   Its own sheet, so style.css keeps the rest of the site to itself. */
+
+/* a soft wash behind the canvas, so the studio has a horizon rather than a void */
+.mv-view {
+  background:
+    radial-gradient(118% 92% at 50% 40%, rgba(255, 255, 255, .72) 0%, rgba(255, 255, 255, .28) 42%, rgba(241, 244, 243, 0) 72%),
+    linear-gradient(180deg, rgba(255, 255, 255, .35) 0%, rgba(241, 244, 243, 0) 55%);
+}
+.mv-canvas { background: transparent; }
+
+/* the labels sit over a soft paper, so keep them quiet */
+.mv-lab { transition: background .3s var(--ease-out), border-color .3s var(--ease-out); }
+.mv-lab:hover { background: rgba(255, 255, 255, .98); border-color: var(--pine-40); }
+
+/* the still image takes the same wash */
+.mv-fallback img { border-radius: 14px; }
+
+@media (max-width: 720px) {
+  .mv-stage.mv-narrow .mv-labels { max-height: 30vh; overflow: hidden; }
+  .mv-view { background: radial-gradient(120% 80% at 50% 38%, rgba(255, 255, 255, .7) 0%, rgba(241, 244, 243, 0) 70%); }
+}
