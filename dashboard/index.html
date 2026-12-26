@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OryzaGuard — Rice Silo Telemetry & Smart Aeration Platform</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='13' r='7' fill='%231d4a3f'/%3E%3Crect x='4' y='23' width='24' height='2.5' rx='1.25' fill='%231d4a3f'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="../fonts/fonts.css">
+  <script src="../vendor/chart.umd.min.js"></script>
+  <style>
+    /* OryzaGuard dashboard, restyled to the StoreSense palette and type.
+       Structure, breakpoints and class names are the original's. */
+    :root {
+      --frost: #f1f4f3;
+      --mist: #dfe6e3;
+      --pine: #1d4a3f;
+      --slate: #58675f;
+      --lichen: #c2d443;
+      --olive: #8d9e24;
+      --olive-dark: #6d7f1c;
+      --rust: #a3301f;
+      --pine-08: rgba(29, 74, 63, .08);
+      --pine-14: rgba(29, 74, 63, .14);
+      --pine-40: rgba(29, 74, 63, .4);
+      --serif: "Bodoni Moda", "Didot", "Bodoni 72", Georgia, serif;
+      --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+      /* The original's variable names, kept so the markup and scripts keep working. */
+      --bg-dark: var(--frost);
+      --bg-card: #ffffff;
+      --bg-card-2: var(--frost);
+      --border: var(--pine-14);
+      --text-main: var(--pine);
+      --text-muted: var(--slate);
+      --green: var(--pine);
+      --yellow: var(--olive);
+      --red: var(--rust);
+      --blue: var(--olive);
+      --shadow: none;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font: 400 15px/1.6 var(--sans);
+      background: var(--frost);
+      color: var(--pine);
+      -webkit-font-smoothing: antialiased;
+      padding: 30px 28px 34px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--pine-14);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      background: var(--pine);
+      color: var(--frost);
+      display: grid;
+      place-items: center;
+      font: italic 400 19px/1 var(--serif);
+      letter-spacing: .01em;
+    }
+
+    .brand h1 {
+      font: 400 30px/1.1 var(--serif);
+      letter-spacing: -.01em;
+    }
+
+    .brand p {
+      margin-top: 5px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--slate);
+      max-width: 46ch;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      cursor: pointer;
+      font: 500 12.5px/1 var(--sans);
+      letter-spacing: .04em;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--pine-14);
+      background: transparent;
+      color: var(--pine);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background .25s ease, border-color .25s ease, color .25s ease;
+    }
+
+    .btn:hover { background: var(--pine-08); }
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: var(--frost);
+    }
+
+    .btn-primary:hover {
+      background: #2a5a4c;
+      border-color: #2a5a4c;
+    }
+
+    .btn-serial {
+      background: transparent;
+      border-color: var(--pine-40);
+      color: var(--pine);
+    }
+
+    .btn-serial:hover { background: var(--pine-08); }
+
+    .btn-disconnect {
+      background: transparent;
+      border-color: rgba(163, 48, 31, .45);
+      color: var(--rust);
+    }
+
+    .btn-disconnect:hover { background: rgba(163, 48, 31, .07); }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--pine-14);
+      color: var(--slate);
+    }
+
+    .conn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border-radius: 99px;
+      font: 500 12px/1 var(--sans);
+      letter-spacing: .04em;
+      background: transparent;
+      border: 1px solid var(--pine-14);
+      color: var(--slate);
+    }
+
+    .conn-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--mist);
+      border: 1px solid var(--pine-40);
+    }
+
+    .conn-pill.connected {
+      color: var(--pine);
+      border-color: var(--pine-40);
+    }
+
+    .conn-pill.connected .conn-dot {
+      background: var(--lichen);
+      border-color: var(--olive);
+    }
+
+    .grid-top {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 980px) {
+      .grid-top {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--pine-14);
+      border-radius: 18px;
+      padding: 22px;
+      min-width: 0;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font: 500 11px/1.4 var(--sans);
+      text-transform: uppercase;
+      letter-spacing: .16em;
+      color: var(--slate);
+    }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 99px;
+      font: 500 10.5px/1.5 var(--sans);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      background: var(--mist);
+      color: var(--pine);
+      white-space: nowrap;
+    }
+
+    .lamps-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .lamp-box {
+      background: var(--bg-card-2);
+      border: 1px solid var(--pine-14);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      opacity: .55;
+      transition: opacity .25s ease, border-color .25s ease, background .25s ease;
+    }
+
+    .lamp-box.active {
+      opacity: 1;
+      background: #fff;
+      transform: translateY(-1px);
+    }
+
+    .bulb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--mist);
+      border: 1px solid var(--pine-40);
+      transition: background .25s ease, border-color .25s ease;
+    }
+
+    .lamp-green.active { border-color: var(--pine-40); }
+    .lamp-green.active .bulb { background: var(--pine); border-color: var(--pine); }
+
+    .lamp-yellow.active { border-color: rgba(141, 158, 36, .55); }
+    .lamp-yellow.active .bulb { background: var(--olive); border-color: var(--olive); }
+
+    .lamp-red.active { border-color: rgba(163, 48, 31, .55); }
+    .lamp-red.active .bulb { background: var(--rust); border-color: var(--rust); }
+
+    .lamp-label {
+      font: 600 11.5px/1.3 var(--sans);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .lamp-sub {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--slate);
+    }
+
+    .action-box {
+      background: var(--bg-card-2);
+      border: 1px solid var(--pine-14);
+      border-left: 3px solid var(--slate);
+      border-radius: 12px;
+      padding: 16px 18px;
+      min-height: 118px;
+    }
+
+    .action-box.normal { border-left-color: var(--pine); }
+    .action-box.medium { border-left-color: var(--olive); }
+    .action-box.high {
+      border-left-color: var(--rust);
+      background: rgba(163, 48, 31, .05);
+    }
+
+    .action-heading {
+      font: 500 11px/1.5 var(--sans);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .three-lines {
+      font: 400 14.5px/1.7 var(--sans);
+      color: var(--pine);
+      white-space: pre-line;
+    }
+
+    .actuators-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 620px) {
+      .actuators-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .actuator-card {
+      background: var(--bg-card-2);
+      border: 1px solid var(--pine-14);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      transition: border-color .25s ease, background .25s ease;
+    }
+
+    .actuator-card.buzzer-on {
+      border-color: rgba(163, 48, 31, .5);
+      background: rgba(163, 48, 31, .06);
+    }
+
+    .actuator-card.fan-on {
+      border-color: rgba(141, 158, 36, .5);
+      background: rgba(141, 158, 36, .07);
+    }
+
+    .actuator-name {
+      font: 500 11px/1.5 var(--sans);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--slate);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .mode-pill {
+      font: 500 10px/1.6 var(--sans);
+      letter-spacing: .1em;
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: transparent;
+      color: var(--slate);
+      border: 1px solid var(--pine-14);
+      white-space: nowrap;
+    }
+
+    .mode-pill.manual {
+      background: var(--pine-08);
+      color: var(--pine);
+      border-color: var(--pine-40);
+    }
+
+    .actuator-state {
+      font: 400 26px/1.25 var(--serif);
+      font-variant-numeric: tabular-nums;
+      color: var(--slate);
+    }
+
+    .fan-controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .fan-btn {
+      border: 1px solid var(--pine-14);
+      background: #fff;
+      color: var(--pine);
+      border-radius: 8px;
+      padding: 8px 6px;
+      font: 500 11.5px/1.3 var(--sans);
+      letter-spacing: .03em;
+      cursor: pointer;
+      transition: background .2s ease, border-color .2s ease, color .2s ease;
+      text-align: center;
+    }
+
+    .fan-btn:hover {
+      border-color: var(--pine-40);
+      background: var(--pine-08);
+    }
+
+    .fan-btn.active-on {
+      background: var(--pine);
+      border-color: var(--pine);
+      color: var(--frost);
+    }
+
+    .fan-btn.active-off {
+      background: rgba(163, 48, 31, .07);
+      border-color: rgba(163, 48, 31, .5);
+      color: var(--rust);
+    }
+
+    .fan-btn.active-auto {
+      background: var(--lichen);
+      border-color: var(--olive);
+      color: var(--pine);
+    }
+
+    .scenario-banner {
+      background: #fff;
+      border: 1px solid var(--pine-14);
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      color: var(--pine);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--pine-14);
+      border-radius: 18px;
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .metric-label {
+      font: 500 10.5px/1.5 var(--sans);
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      color: var(--slate);
+      margin-bottom: 10px;
+    }
+
+    .metric-value {
+      font: 400 32px/1.15 var(--serif);
+      letter-spacing: -.01em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 8px;
+      color: var(--pine);
+    }
+
+    .metric-sub {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--slate);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: var(--mist);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      width: 0%;
+      background: var(--pine);
+      transition: width .35s ease;
+    }
+
+    .grid-bottom {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .grid-bottom {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 310px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .serial-console {
+      background: #f7f8f4;
+      border: 1px solid var(--pine-14);
+      border-radius: 12px;
+      padding: 14px;
+      height: 265px;
+      overflow-y: auto;
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #46554d;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; overflow-wrap: anywhere; word-break: break-word; }
+
+    .footer-note {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--pine-14);
+      text-align: center;
+      font: 500 10.5px/1.5 var(--sans);
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    @media (max-width: 720px) {
+      body { padding: 20px 16px 26px; }
+      .brand h1 { font-size: 25px; }
+      .topbar { align-items: flex-start; }
+      .btn { padding: 11px 13px; font-size: 12px; }
+      .card { padding: 18px; border-radius: 14px; }
+      .metric-card { border-radius: 14px; }
+      .metric-value { font-size: 28px; }
+      .chart-wrap { height: 280px; }
+      .serial-console { height: 220px; }
+    }
+
+    @media (max-width: 620px) {
+      .lamps-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">OG</div>
+        <div>
+          <h1>OryzaGuard</h1>
+          <p>Rice Silo Telemetry, Humidity & Smart Aeration Platform (Live Telemetry Only)</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div id="connPill" class="conn-pill">
+          <span class="conn-dot"></span>
+          <span id="connText">Disconnected</span>
+        </div>
+        <button id="btnSerial" class="btn btn-serial" onclick="connectSerialPort()">
+          Connect COM (HC-05)
+        </button>
+        <button id="btnConnect" class="btn btn-primary" onclick="connectBluetooth()">
+          Connect BLE
+        </button>
+        <button id="btnDisconnect" class="btn btn-disconnect" onclick="disconnectAll()" style="display: none;">
+          Disconnect
+        </button>
+        <button class="btn btn-ghost" onclick="clearDisplay()">
+          Reset view
+        </button>
+      </div>
+    </header>
+
+    <section class="grid-top">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Silo Condition Lamps & Action Guidance</span>
+          <span id="levelBadge" class="badge">NO DATA</span>
+        </div>
+
+        <div class="lamps-row">
+          <div id="lampGreen" class="lamp-box lamp-green">
+            <div class="bulb"></div>
+            <div>
+              <div class="lamp-label">NORMAL</div>
+              <div class="lamp-sub">Safe Silo State</div>
+            </div>
+          </div>
+
+          <div id="lampYellow" class="lamp-box lamp-yellow">
+            <div class="bulb"></div>
+            <div>
+              <div class="lamp-label">MEDIUM</div>
+              <div class="lamp-sub">Aeration Active</div>
+            </div>
+          </div>
+
+          <div id="lampRed" class="lamp-box lamp-red">
+            <div class="bulb"></div>
+            <div>
+              <div class="lamp-label">HIGH / DANGER</div>
+              <div class="lamp-sub">Alert & Venting</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="actionBox" class="action-box">
+          <div class="action-heading">
+            <span id="actionTitle" style="color: var(--text-muted);">WAITING FOR LIVE TELEMETRY</span>
+            <span id="lastUpdateText" style="color: var(--text-muted); font-size: 0.75rem;">No packets received yet</span>
+          </div>
+          <div id="threeLineMessage" class="three-lines">Connect COM (HC-05) or BLE to receive real sensor data from the silo.
+No simulated or placeholder readings are shown before real data arrives.
+Once valid telemetry arrives, 3-line guidance for the active state will appear here.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Buzzer & Aeration Actuators</span>
+          <span id="humidityClassBadge" class="badge">RH: --</span>
+        </div>
+
+        <div class="actuators-grid">
+          <div id="buzzerCard" class="actuator-card">
+            <div class="actuator-name">
+              <span>Buzzer alarm</span>
+              <span class="mode-pill">AUTO</span>
+            </div>
+            <div id="buzzerStatus" class="actuator-state">--</div>
+            <div id="buzzerDetail" style="font-size: 0.78rem; color: var(--text-muted);">
+              Awaiting live device state
+            </div>
+          </div>
+
+          <div id="fanCard" class="actuator-card">
+            <div class="actuator-name">
+              <span>Silo fan</span>
+              <span id="fanModeBadge" class="mode-pill active-auto">AUTO</span>
+            </div>
+            <div id="fanStatus" class="actuator-state">--</div>
+            <div id="fanDetail" style="font-size: 0.78rem; color: var(--text-muted);">
+              Awaiting live device state
+            </div>
+            <div class="fan-controls">
+              <button id="btnFanOn" type="button" class="fan-btn" onclick="setFanOverride('ON')">
+                Fan on
+              </button>
+              <button id="btnFanOff" type="button" class="fan-btn" onclick="setFanOverride('OFF')">
+                Fan off
+              </button>
+              <button id="btnFanAuto" type="button" class="fan-btn active-auto" onclick="setFanOverride('AUTO')">
+                Auto
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="scenario-banner">
+          <div>
+            <strong>Active scenario:</strong>
+            <span id="scenarioText">Waiting for connection...</span>
+          </div>
+          <div id="diffSummary" style="font-family: monospace; color: var(--text-muted);">
+            dT: --.-°C | dH: --.-%
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-label">INSIDE HUMIDITY (DHT22 — Silo)</div>
+        <div id="humInVal" class="metric-value">--.-%</div>
+        <div class="metric-sub">Target safe threshold: ≤ 60.0% RH</div>
+        <div class="progress-bar">
+          <div id="humInBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">OUTSIDE HUMIDITY (DHT11 — Ambient)</div>
+        <div id="humOutVal" class="metric-value">--.-%</div>
+        <div class="metric-sub">Ambient reference for aeration check</div>
+        <div class="progress-bar">
+          <div id="humOutBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">INSIDE TEMPERATURE (DHT22 — Silo)</div>
+        <div id="tempInVal" class="metric-value">--.-°C</div>
+        <div class="metric-sub">Grain mass thermal status</div>
+        <div class="progress-bar">
+          <div id="tempInBar" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-label">OUTSIDE TEMPERATURE (DHT11 — Ambient)</div>
+        <div id="tempOutVal" class="metric-value">--.-°C</div>
+        <div class="metric-sub">External air temperature</div>
+        <div class="progress-bar">
+          <div id="tempOutBar" class="progress-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid-bottom">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Live Silo Trend Graph (Humidity % & Temperature °C)</span>
+          <span id="streamStatusText" style="font-size: 0.78rem; color: var(--text-muted);">Idle — no data plotted</span>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="siloChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Serial & Bluetooth Monitor</span>
+          <button class="btn btn-ghost" style="padding: 6px 12px; font-size: 0.78rem;" onclick="clearLog()">Clear Log</button>
+        </div>
+        <div id="serialLog" class="serial-console">[OryzaGuard] Empty start. Click "Connect COM (HC-05)" to select COM7...
+</div>
+        <p style="margin-top: 10px; font-size: 0.76rem; color: var(--text-muted);">
+          Expected JSON packet: <code>{"tIn":26.5,"hIn":62.0,"tOut":24.0,"hOut":55.0,"buzzer":0,"fan":0}</code>
+        </p>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      OryzaGuard · rice silo smart monitoring · real telemetry only
+    </div>
+  </div>
+
+  <script>
+    const MESSAGES_3_LINES = {
+      normal: [
+        "1. Rice moisture and silo microclimate are within a safe, stable operating range.",
+        "2. Keep the silo sealed and continue routine periodic sensor checks as scheduled.",
+        "3. No emergency ventilation or alarm intervention is required at this moment."
+      ].join("\n"),
+
+      medium: [
+        "1. Moderate moisture or slight warming detected inside the rice silo relative to safe limits.",
+        "2. The aeration fan is running to stabilize internal humidity and prevent condensation.",
+        "3. Monitor inside versus outside humidity closely until readings return to normal."
+      ].join("\n"),
+
+      high: [
+        "1. CRITICAL ALERT: High humidity or heat buildup inside the rice silo threatens grain quality.",
+        "2. Buzzer alarm and aeration fan are active—inspect grain for hotspots or moisture ingress.",
+        "3. Keep cooling and ventilation running continuously until safe conditions are restored."
+      ].join("\n")
+    };
+
+    const maxPoints = 30;
+    const chartLabels = [];
+    const humInSeries = [];
+    const humOutSeries = [];
+    const tempInSeries = [];
+    const tempOutSeries = [];
+
+    const ctx = document.getElementById("siloChart").getContext("2d");
+    const siloChart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: chartLabels,
+        datasets: [
+          {
+            label: "Inside Humidity (% RH)",
+            data: humInSeries,
+            borderColor: "#1d4a3f",
+            backgroundColor: "#1d4a3f",
+            pointBackgroundColor: "#1d4a3f",
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: { target: "origin", above: "rgba(29, 74, 63, 0.08)", below: "rgba(29, 74, 63, 0.08)" },
+            pointRadius: 2.5
+          },
+          {
+            label: "Outside Humidity (% RH)",
+            data: humOutSeries,
+            borderColor: "#58675f",
+            backgroundColor: "#58675f",
+            pointBackgroundColor: "#58675f",
+            borderWidth: 2,
+            borderDash: [5, 4],
+            tension: 0.35,
+            pointRadius: 2
+          },
+          {
+            label: "Inside Temp (°C)",
+            data: tempInSeries,
+            borderColor: "#8d9e24",
+            backgroundColor: "#8d9e24",
+            pointBackgroundColor: "#8d9e24",
+            borderWidth: 2.2,
+            tension: 0.35,
+            pointRadius: 2
+          },
+          {
+            label: "Outside Temp (°C)",
+            data: tempOutSeries,
+            borderColor: "#a3301f",
+            backgroundColor: "#a3301f",
+            pointBackgroundColor: "#a3301f",
+            borderWidth: 2,
+            borderDash: [5, 4],
+            tension: 0.35,
+            pointRadius: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 200 },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            position: "top",
+            align: "start",
+            labels: {
+              color: "#1d4a3f",
+              boxWidth: 10,
+              boxHeight: 10,
+              padding: 14,
+              font: { family: "Hanken Grotesk", size: 13, weight: "500" }
+            }
+          },
+          tooltip: {
+            backgroundColor: "#1d4a3f",
+            titleColor: "#f1f4f3",
+            bodyColor: "#f1f4f3",
+            cornerRadius: 8,
+            padding: 10,
+            boxWidth: 10,
+            boxHeight: 10,
+            titleFont: { family: "Hanken Grotesk", size: 12, weight: "600" },
+            bodyFont: { family: "Hanken Grotesk", size: 12 }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#58675f", maxTicksLimit: 8, font: { family: "Hanken Grotesk", size: 11 } },
+            grid: { display: false }
+          },
+          y: {
+            suggestedMin: 0,
+            suggestedMax: 100,
+            ticks: { color: "#58675f", font: { family: "Hanken Grotesk", size: 11 } },
+            grid: { color: "rgba(29, 74, 63, 0.08)" }
+          }
+        }
+      }
+    });
+
+    let bleDevice = null;
+    let bleCharacteristic = null;
+    let bleBuffer = "";
+
+    let serialPort = null;
+    let serialReader = null;
+    let serialPipePromise = null;
+    let serialKeepReading = false;
+    let serialBuffer = "";
+
+    // "AUTO" | "ON" | "OFF"
+    let manualFanMode = "AUTO";
+    let lastTelemetryData = null;
+
+    function appendLog(line) {
+      const el = document.getElementById("serialLog");
+      const time = new Date().toLocaleTimeString();
+      el.textContent += `[${time}] ${line}\n`;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function clearLog() {
+      document.getElementById("serialLog").textContent = "";
+    }
+
+    function updateFanButtonsUI(effectiveFanOn) {
+      const btnOn = document.getElementById("btnFanOn");
+      const btnOff = document.getElementById("btnFanOff");
+      const btnAuto = document.getElementById("btnFanAuto");
+      const badge = document.getElementById("fanModeBadge");
+      const detail = document.getElementById("fanDetail");
+
+      btnOn.classList.toggle("active-on", manualFanMode === "ON");
+      btnOff.classList.toggle("active-off", manualFanMode === "OFF");
+      btnAuto.classList.toggle("active-auto", manualFanMode === "AUTO");
+
+      if (manualFanMode === "ON") {
+        badge.textContent = "MANUAL ON";
+        badge.className = "mode-pill manual";
+        detail.textContent = "Manual override: forced ON";
+      } else if (manualFanMode === "OFF") {
+        badge.textContent = "MANUAL OFF";
+        badge.className = "mode-pill manual";
+        detail.textContent = "Manual override: forced OFF";
+      } else {
+        badge.textContent = "AUTO";
+        badge.className = "mode-pill";
+        detail.textContent = effectiveFanOn ? "Auto aeration active" : "Auto standby";
+      }
+    }
+
+    async function setFanOverride(mode) {
+      manualFanMode = mode;
+      const cmd = mode === "ON" ? "FAN:ON" : mode === "OFF" ? "FAN:OFF" : "FAN:AUTO";
+
+      if (lastTelemetryData) {
+        renderValidTelemetry(lastTelemetryData);
+      } else {
+        const fanCard = document.getElementById("fanCard");
+        const fanStatus = document.getElementById("fanStatus");
+        if (mode === "ON") {
+          fanCard.classList.add("fan-on");
+          fanStatus.textContent = "ON (MANUAL)";
+          fanStatus.style.color = "#1d4a3f";
+        } else if (mode === "OFF") {
+          fanCard.classList.remove("fan-on");
+          fanStatus.textContent = "OFF (MANUAL)";
+          fanStatus.style.color = "#a3301f";
+        } else {
+          fanCard.classList.remove("fan-on");
+          fanStatus.textContent = "--";
+          fanStatus.style.color = "#58675f";
+        }
+        updateFanButtonsUI(mode === "ON");
+      }
+
+      const payload = cmd + "\n";
+      try {
+        if (serialPort && serialPort.writable) {
+          const writer = serialPort.writable.getWriter();
+          await writer.write(new TextEncoder().encode(payload));
+          writer.releaseLock();
+          appendLog(`[TX -> COM7] ${cmd}`);
+          return;
+        }
+
+        if (bleDevice && bleDevice.gatt.connected) {
+          const server = bleDevice.gatt;
+          const service = await server.getPrimaryService(NUS_SERVICE_UUID);
+          const rxChar = await service.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e");
+          await rxChar.writeValue(new TextEncoder().encode(payload));
+          appendLog(`[TX -> BLE] ${cmd}`);
+          return;
+        }
+
+        appendLog(`[LOCAL] Fan mode set to ${mode} (connect COM7 or BLE to send ${cmd} to STM32).`);
+      } catch (err) {
+        appendLog(`[TX ERROR] ${err.message}`);
+      }
+    }
+
+    function clearDisplay() {
+      lastTelemetryData = null;
+      manualFanMode = "AUTO";
+
+      chartLabels.length = 0;
+      humInSeries.length = 0;
+      humOutSeries.length = 0;
+      tempInSeries.length = 0;
+      tempOutSeries.length = 0;
+      siloChart.update();
+
+      document.getElementById("lampGreen").classList.remove("active");
+      document.getElementById("lampYellow").classList.remove("active");
+      document.getElementById("lampRed").classList.remove("active");
+
+      const badge = document.getElementById("levelBadge");
+      badge.textContent = "NO DATA";
+      badge.style.background = "rgba(88, 103, 95, 0.10)";
+      badge.style.color = "#58675f";
+
+      const rhBadge = document.getElementById("humidityClassBadge");
+      rhBadge.textContent = "RH: --";
+      rhBadge.style.background = "rgba(88, 103, 95, 0.10)";
+      rhBadge.style.color = "#58675f";
+
+      const actionBox = document.getElementById("actionBox");
+      actionBox.classList.remove("normal", "medium", "high");
+      document.getElementById("actionTitle").textContent = "WAITING FOR LIVE TELEMETRY";
+      document.getElementById("actionTitle").style.color = "#58675f";
+      document.getElementById("threeLineMessage").textContent =
+        "Connect COM (HC-05) or BLE to receive real sensor data from the silo.\nNo simulated or placeholder readings are shown before real data arrives.\nOnce valid telemetry arrives, 3-line guidance for the active state will appear here.";
+
+      document.getElementById("buzzerCard").classList.remove("buzzer-on");
+      document.getElementById("fanCard").classList.remove("fan-on");
+      document.getElementById("buzzerStatus").textContent = "--";
+      document.getElementById("buzzerStatus").style.color = "#58675f";
+      document.getElementById("fanStatus").textContent = "--";
+      document.getElementById("fanStatus").style.color = "#58675f";
+      updateFanButtonsUI(false);
+
+      document.getElementById("scenarioText").textContent = "Waiting for connection...";
+      document.getElementById("diffSummary").textContent = "dT: --.-°C | dH: --.-%";
+      document.getElementById("lastUpdateText").textContent = "No packets received yet";
+      document.getElementById("streamStatusText").textContent = "Idle — no data plotted";
+
+      document.getElementById("humInVal").textContent = "--.-%";
+      document.getElementById("humOutVal").textContent = "--.-%";
+      document.getElementById("tempInVal").textContent = "--.-°C";
+      document.getElementById("tempOutVal").textContent = "--.-°C";
+      document.getElementById("humInBar").style.width = "0%";
+      document.getElementById("humOutBar").style.width = "0%";
+      document.getElementById("tempInBar").style.width = "0%";
+      document.getElementById("tempOutBar").style.width = "0%";
+    }
+
+    function setConnectionUI(connected, labelText) {
+      const pill = document.getElementById("connPill");
+      const btnConnect = document.getElementById("btnConnect");
+      const btnSerial = document.getElementById("btnSerial");
+      const btnDisconnect = document.getElementById("btnDisconnect");
+
+      document.getElementById("connText").textContent = labelText;
+      if (connected) {
+        pill.classList.add("connected");
+        btnConnect.style.display = "none";
+        btnSerial.style.display = "none";
+        btnDisconnect.style.display = "inline-flex";
+      } else {
+        pill.classList.remove("connected");
+        btnConnect.style.display = "inline-flex";
+        btnSerial.style.display = "inline-flex";
+        btnDisconnect.style.display = "none";
+      }
+    }
+
+    async function connectSerialPort() {
+      if (!("serial" in navigator)) {
+        appendLog("Web Serial is not supported in this browser. Use Chrome or Edge.");
+        return;
+      }
+
+      try {
+        appendLog("Opening COM port selector (choose COM7 for HC-05)...");
+        serialPort = await navigator.serial.requestPort();
+        await serialPort.open({ baudRate: 9600 });
+
+        serialKeepReading = true;
+        setConnectionUI(true, "Connected: HC-05 Serial");
+        appendLog("COM port opened at 9600 baud — waiting for live JSON packets...");
+
+        const textDecoder = new TextDecoderStream();
+        serialPipePromise = serialPort.readable.pipeTo(textDecoder.writable).catch(() => {});
+        serialReader = textDecoder.readable.getReader();
+
+        while (serialKeepReading) {
+          const { value, done } = await serialReader.read();
+          if (done) break;
+          if (value) {
+            serialBuffer += value;
+            const lines = serialBuffer.split(/\r?\n/);
+            serialBuffer = lines.pop() || "";
+            for (const rawLine of lines) {
+              const trimmed = rawLine.trim();
+              if (!trimmed) continue;
+              appendLog(trimmed);
+              parseRealTelemetry(trimmed);
+            }
+          }
+        }
+      } catch (err) {
+        appendLog(`Serial COM error: ${err.message}`);
+        await disconnectAll();
+      }
+    }
+
+    const NUS_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const NUS_TX_UUID      = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+
+    async function connectBluetooth() {
+      if (!navigator.bluetooth) {
+        appendLog("Web Bluetooth requires Chrome or Edge over HTTPS.");
+        return;
+      }
+
+      try {
+        appendLog("Requesting BLE device...");
+        bleDevice = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: [
+            NUS_SERVICE_UUID,
+            "0000ffe0-0000-1000-8000-00805f9b34fb",
+            "0000ffe1-0000-1000-8000-00805f9b34fb"
+          ]
+        });
+
+        bleDevice.addEventListener("gattserverdisconnected", () => {
+          setConnectionUI(false, "Disconnected");
+          appendLog("BLE disconnected.");
+        });
+
+        const server = await bleDevice.gatt.connect();
+        let notifyChar = null;
+
+        try {
+          const service = await server.getPrimaryService(NUS_SERVICE_UUID);
+          notifyChar = await service.getCharacteristic(NUS_TX_UUID);
+        } catch (_) {
+          const services = await server.getPrimaryServices();
+          for (const srv of services) {
+            const chars = await srv.getCharacteristics();
+            for (const ch of chars) {
+              if (ch.properties.notify || ch.properties.indicate) {
+                notifyChar = ch;
+                break;
+              }
+            }
+            if (notifyChar) break;
+          }
+        }
+
+        if (!notifyChar) {
+          throw new Error("No notify/serial characteristic found on this BLE device.");
+        }
+
+        bleCharacteristic = notifyChar;
+        await bleCharacteristic.startNotifications();
+        bleCharacteristic.addEventListener("characteristicvaluechanged", handleBleNotification);
+
+        setConnectionUI(true, `Connected: ${bleDevice.name || "BLE"}`);
+        appendLog(`Connected to "${bleDevice.name || "BLE Device"}" — waiting for real packets.`);
+      } catch (err) {
+        appendLog(`BLE connection note: ${err.message}`);
+      }
+    }
+
+    function handleBleNotification(event) {
+      const decoder = new TextDecoder("utf-8");
+      bleBuffer += decoder.decode(event.target.value, { stream: true });
+
+      const lines = bleBuffer.split(/\r?\n/);
+      bleBuffer = lines.pop() || "";
+
+      for (const rawLine of lines) {
+        const trimmed = rawLine.trim();
+        if (!trimmed) continue;
+        appendLog(trimmed);
+        parseRealTelemetry(trimmed);
+      }
+    }
+
+    async function disconnectAll() {
+      serialKeepReading = false;
+      try {
+        if (serialReader) {
+          await serialReader.cancel().catch(() => {});
+          serialReader.releaseLock();
+          serialReader = null;
+        }
+        if (serialPipePromise) {
+          await serialPipePromise;
+          serialPipePromise = null;
+        }
+        if (serialPort) {
+          await serialPort.close().catch(() => {});
+          serialPort = null;
+        }
+      } catch (_) {}
+
+      try {
+        if (bleCharacteristic) {
+          await bleCharacteristic.stopNotifications().catch(() => {});
+          bleCharacteristic.removeEventListener("characteristicvaluechanged", handleBleNotification);
+          bleCharacteristic = null;
+        }
+        if (bleDevice && bleDevice.gatt.connected) {
+          bleDevice.gatt.disconnect();
+        }
+      } catch (_) {}
+
+      setConnectionUI(false, "Disconnected");
+      appendLog("Disconnected.");
+    }
+
+    function isPlausibleReading(tIn, hIn, tOut, hOut) {
+      return (
+        Number.isFinite(tIn) && Number.isFinite(hIn) &&
+        Number.isFinite(tOut) && Number.isFinite(hOut) &&
+        hIn >= 0 && hIn <= 100 &&
+        hOut >= 0 && hOut <= 100 &&
+        tIn >= -40 && tIn <= 85 &&
+        tOut >= -40 && tOut <= 85
+      );
+    }
+
+    function parseRealTelemetry(line) {
+      let parsed = null;
+
+      if (line.startsWith("{") && line.endsWith("}")) {
+        try {
+          const obj = JSON.parse(line);
+          const tIn = Number(obj.tIn);
+          const hIn = Number(obj.hIn);
+          const tOut = Number(obj.tOut);
+          const hOut = Number(obj.hOut);
+
+          if (!isPlausibleReading(tIn, hIn, tOut, hOut)) {
+            appendLog("[REJECTED] Out-of-range or NaN sensor values in JSON packet.");
+            return;
+          }
+
+          parsed = {
+            tIn,
+            hIn,
+            tOut,
+            hOut,
+            buzzer: obj.buzzer !== undefined ? Boolean(Number(obj.buzzer) || obj.buzzer === true) : null,
+            fan: obj.fan !== undefined ? Boolean(Number(obj.fan) || obj.fan === true) : null,
+            scenario: typeof obj.scenario === "string" ? obj.scenario : null
+          };
+        } catch (_) {
+          appendLog("[REJECTED] Malformed JSON line.");
+          return;
+        }
+      } else {
+        const mTIn = line.match(/(?:tIn|Temp\s*In|INSIDE.*?Temp)[:=\s]+(-?\d+(?:\.\d+)?)/i);
+        const mHIn = line.match(/(?:hIn|Hum(?:idity)?\s*In|INSIDE.*?Humidity)[:=\s]+(-?\d+(?:\.\d+)?)/i);
+        const mTOut = line.match(/(?:tOut|Temp\s*Out|OUTSIDE.*?Temp)[:=\s]+(-?\d+(?:\.\d+)?)/i);
+        const mHOut = line.match(/(?:hOut|Hum(?:idity)?\s*Out|OUTSIDE.*?Humidity)[:=\s]+(-?\d+(?:\.\d+)?)/i);
+
+        if (!mTIn || !mHIn || !mTOut || !mHOut) {
+          return;
+        }
+
+        const tIn = parseFloat(mTIn[1]);
+        const hIn = parseFloat(mHIn[1]);
+        const tOut = parseFloat(mTOut[1]);
+        const hOut = parseFloat(mHOut[1]);
+
+        if (!isPlausibleReading(tIn, hIn, tOut, hOut)) {
+          appendLog("[REJECTED] Out-of-range or NaN sensor values in text line.");
+          return;
+        }
+
+        let buzzer = null;
+        if (/Buzzer[:=\s]+(ON|1|TRUE|BEEPING)/i.test(line)) buzzer = true;
+        else if (/Buzzer[:=\s]+(OFF|0|FALSE)/i.test(line)) buzzer = false;
+
+        let fan = null;
+        if (/Fan[:=\s]+(ON|1|TRUE)/i.test(line)) fan = true;
+        else if (/Fan[:=\s]+(OFF|0|FALSE)/i.test(line)) fan = false;
+
+        parsed = { tIn, hIn, tOut, hOut, buzzer, fan, scenario: null };
+      }
+
+      if (parsed) {
+        renderValidTelemetry(parsed, true);
+      }
+    }
+
+    function renderValidTelemetry(data, appendChartPoint = false) {
+      lastTelemetryData = data;
+
+      const dTemp = +(data.tIn - data.tOut).toFixed(1);
+      const dHum = +(data.hIn - data.hOut).toFixed(1);
+
+      const isCritical =
+        data.tIn >= 30.0 ||
+        data.hIn >= 70.0 ||
+        (dHum >= 5.0 && (data.tIn > 25.0 || data.hIn > 60.0)) ||
+        (dTemp >= 3.0 && data.hIn > 60.0);
+
+      const isWarning =
+        !isCritical &&
+        (data.tIn > 25.0 ||
+          data.hIn > 60.0 ||
+          (dHum > 1.0 && (data.tIn >= 25.0 || data.hIn >= 60.0)));
+
+      let level = "normal";
+      let fanOn = data.fan !== null ? data.fan : false;
+      let buzzerOn = data.buzzer !== null ? data.buzzer : false;
+      let scenario = data.scenario;
+
+      if (isCritical) {
+        level = "high";
+        if (data.fan === null) fanOn = true;
+        if (data.buzzer === null) buzzerOn = true;
+        if (!scenario) scenario = "CRITICAL (>=30°C or >=70% RH) -> FAN & ALARM ON";
+      } else if (isWarning) {
+        level = "medium";
+        if (data.fan === null) fanOn = true;
+        if (data.buzzer === null) buzzerOn = false;
+        if (!scenario) scenario = "WARNING (>25°C or >60% RH) -> FAN ON";
+      } else {
+        level = "normal";
+        if (data.fan === null) fanOn = false;
+        if (data.buzzer === null) buzzerOn = false;
+        if (!scenario) scenario = "NORMAL (<=25°C & <=60% RH)";
+      }
+
+      if (manualFanMode === "ON") {
+        fanOn = true;
+      } else if (manualFanMode === "OFF") {
+        fanOn = false;
+      }
+
+      document.getElementById("lampGreen").classList.toggle("active", level === "normal");
+      document.getElementById("lampYellow").classList.toggle("active", level === "medium");
+      document.getElementById("lampRed").classList.toggle("active", level === "high");
+
+      const badge = document.getElementById("levelBadge");
+      const actionBox = document.getElementById("actionBox");
+      const actionTitle = document.getElementById("actionTitle");
+      actionBox.classList.remove("normal", "medium", "high");
+      actionBox.classList.add(level);
+      document.getElementById("threeLineMessage").textContent = MESSAGES_3_LINES[level];
+
+      if (level === "normal") {
+        badge.textContent = "NORMAL";
+        badge.style.background = "rgba(29, 74, 63, 0.10)";
+        badge.style.color = "#1d4a3f";
+        actionTitle.textContent = "NORMAL CONDITION — SILO GUIDANCE (3 LINES)";
+        actionTitle.style.color = "#1d4a3f";
+      } else if (level === "medium") {
+        badge.textContent = "MEDIUM";
+        badge.style.background = "rgba(141, 158, 36, 0.16)";
+        badge.style.color = "#6d7f1c";
+        actionTitle.textContent = "MEDIUM CONDITION — SILO GUIDANCE (3 LINES)";
+        actionTitle.style.color = "#6d7f1c";
+      } else {
+        badge.textContent = "HIGH / DANGER";
+        badge.style.background = "rgba(163, 48, 31, 0.12)";
+        badge.style.color = "#a3301f";
+        actionTitle.textContent = "HIGH / DANGER ALERT — SILO GUIDANCE (3 LINES)";
+        actionTitle.style.color = "#a3301f";
+      }
+
+      const rhBadge = document.getElementById("humidityClassBadge");
+      if (data.hIn <= 60.0) {
+        rhBadge.textContent = "RH: NORMAL (≤60%)";
+        rhBadge.style.background = "rgba(29, 74, 63, 0.10)";
+        rhBadge.style.color = "#1d4a3f";
+      } else if (data.hIn < 70.0) {
+        rhBadge.textContent = "RH: WARNING (>60%)";
+        rhBadge.style.background = "rgba(141, 158, 36, 0.16)";
+        rhBadge.style.color = "#6d7f1c";
+      } else {
+        rhBadge.textContent = "RH: CRITICAL (≥70%)";
+        rhBadge.style.background = "rgba(163, 48, 31, 0.12)";
+        rhBadge.style.color = "#a3301f";
+      }
+
+      const buzzerCard = document.getElementById("buzzerCard");
+      const buzzerStatus = document.getElementById("buzzerStatus");
+      buzzerCard.classList.toggle("buzzer-on", buzzerOn);
+      buzzerStatus.textContent = buzzerOn ? "ACTIVE / BEEPING" : "OFF (SILENT)";
+      buzzerStatus.style.color = buzzerOn ? "#a3301f" : "#58675f";
+
+      const fanCard = document.getElementById("fanCard");
+      const fanStatus = document.getElementById("fanStatus");
+      fanCard.classList.toggle("fan-on", fanOn);
+      fanStatus.textContent = fanOn ? "ON (RUNNING)" : "OFF";
+      fanStatus.style.color = fanOn ? "#1d4a3f" : "#58675f";
+      updateFanButtonsUI(fanOn);
+
+      document.getElementById("scenarioText").textContent = scenario;
+      document.getElementById("diffSummary").textContent =
+        `dT: ${dTemp >= 0 ? "+" : ""}${dTemp.toFixed(1)}°C | dH: ${dHum >= 0 ? "+" : ""}${dHum.toFixed(1)}%`;
+
+      document.getElementById("humInVal").textContent = `${data.hIn.toFixed(1)}%`;
+      document.getElementById("humOutVal").textContent = `${data.hOut.toFixed(1)}%`;
+      document.getElementById("tempInVal").textContent = `${data.tIn.toFixed(1)}°C`;
+      document.getElementById("tempOutVal").textContent = `${data.tOut.toFixed(1)}°C`;
+
+      document.getElementById("humInBar").style.width = `${Math.max(0, Math.min(100, data.hIn))}%`;
+      document.getElementById("humOutBar").style.width = `${Math.max(0, Math.min(100, data.hOut))}%`;
+      document.getElementById("tempInBar").style.width = `${Math.max(0, Math.min(100, (data.tIn / 50) * 100))}%`;
+      document.getElementById("tempOutBar").style.width = `${Math.max(0, Math.min(100, (data.tOut / 50) * 100))}%`;
+
+      const nowTime = new Date().toLocaleTimeString();
+      document.getElementById("lastUpdateText").textContent = `Live packet: ${nowTime}`;
+      document.getElementById("streamStatusText").textContent = `Recording live (${chartLabels.length + (appendChartPoint ? 1 : 0)} pts)`;
+
+      if (appendChartPoint) {
+        const label = new Date().toLocaleTimeString([], { hour12: false, minute: "2-digit", second: "2-digit" });
+        chartLabels.push(label);
+        humInSeries.push(data.hIn);
+        humOutSeries.push(data.hOut);
+        tempInSeries.push(data.tIn);
+        tempOutSeries.push(data.tOut);
+
+        if (chartLabels.length > maxPoints) {
+          chartLabels.shift();
+          humInSeries.shift();
+          humOutSeries.shift();
+          tempInSeries.shift();
+          tempOutSeries.shift();
+        }
+        siloChart.update();
+      }
+    }
+
+    clearDisplay();
+  </script>
+</body>
+</html>

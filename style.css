@@ -334,8 +334,6 @@ body[data-view="series"]::after { content: ""; position: fixed; inset: auto 0 0;
 .train { border: 2px dashed var(--pine-40); border-radius: 12px; padding: 32px 20px; min-height: 140px; }
 div.train { text-align: center; color: var(--slate); } pre.train { overflow: auto; font-size: 12.5px; line-height: 1.55; max-height: 560px; background: #f7f8f4; white-space: pre; tab-size: 4; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0; font-size: 13px; } .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
-.readouts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; }
-.readouts li { border-top: 2px solid var(--pine); font-size: 13px; min-width: 0; } .readouts b { display: block; font: 400 36px/1.4 var(--serif); font-variant-numeric: tabular-nums; }
 .refs em { display: block; font-size: 13px; color: var(--slate); }
 .series-title[aria-label="Live dashboard"] { font-size: clamp(36px, 11.5vw, 200px); }
 .next-link[href="#live"] { font-size: clamp(40px, 9vw, 150px); }
@@ -489,3 +487,8 @@ body.mv-open { overflow: hidden; }
   .mv-dl { margin-left: 0; }
   .mv-panel { padding: 12px 12px 10px; }
 }
+
+/* Live dashboard: the device dashboard is its own page, framed here. */
+.live-frame { margin: 0; }
+.live-frame iframe { display: block; width: 100%; height: 1200px; border: 0; background: var(--frost); }
+@media (max-width: 720px) { .live-frame iframe { height: 1600px; } }

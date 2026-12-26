@@ -273,36 +273,39 @@ function references() {
   return block(`<ol class="refs">${D.references.map(([text, id, where]) => { const url = !id ? '' : id.startsWith('http') ? id : 'https://doi.org/' + id; return `<li>${text}${url ? ` <a href="${url}" target="_blank" rel="noopener">${url}</a>` : ''}${where ? ` <em>Supports: ${where}</em>` : ''}</li>`; }).join('')}</ol>`);
 }
 
-// Live dashboard. data/live.js is the only input; it is re-read every second.
-const readout = (k, label) => `<li><b data-k="${k}">–</b>${label}</li>`;
+// Live dashboard. The device dashboard is its own page in dashboard/index.html, framed
+// here. It reads the store over Web Serial or Web Bluetooth and stays empty until a
+// board is connected: no sample rows and no demo mode.
 function live() {
-  return block(`<p class="caveat" data-k="status" role="status">Waiting for data/live.js</p><ul class="readouts">${readout('t', 'Temperature, indoors')}${readout('h', 'Humidity, indoors')}${readout('a', 'Absolute humidity')}${readout('c', 'Class')}${readout('f', 'Fan')}</ul>`, 'wide')
-  + block(head('Indoor readings') + '<div class="chart live"></div>', 'wide');
+  return block(`<p class="caveat">The panel below is the dashboard itself, reading the store over Web Serial or Web Bluetooth. It stays empty until a board is connected: no sample readings, nothing stored.</p>`
+  + `<figure class="live-frame"><iframe src="dashboard/index.html" title="OryzaGuard live dashboard: silo temperature and humidity over Web Serial or Web Bluetooth" allow="serial; bluetooth"></iframe></figure>`, 'wide');
 }
 function mountLive(root) {
-  const set = (k, v) => root.querySelector(`[data-k="${k}"]`).textContent = v;
-  const chartEl = root.querySelector('.chart.live');
-  let feed, tick = 0, timer;
-  window.liveFeed = f => { feed = f; };
-  function draw() {
-    if (!feed || !feed.samples.length) return;
-    const replay = feed.source === 'replay', n = feed.samples.length;
-    const all = replay ? Array.from({ length: Math.min(30, ++tick) }, (_, i) => feed.samples[(tick - Math.min(30, tick) + i) % n]) : feed.samples.slice(-30);
-    const [time, t, h, , , cls, fan] = all[all.length - 1];
-    const ah = 6.112 * Math.exp(17.67 * t / (t + 243.5)) * h * 2.1674 / (273.15 + t);
-    set('t', t.toFixed(1) + ' °C'); set('h', h.toFixed(1) + ' %'); set('a', ah.toFixed(1) + ' g/m³'); set('c', cls); set('f', fan ? 'On' : 'Off');
-    set('status', replay ? 'No device connected. Showing the last session.' : Date.now() - Date.parse(time) < 30000 ? 'Device connected.' : `Device silent since ${time}.`);
-    Charts.plot(chartEl, { type: 'line', unit: '', dec: 1, min: 0, max: 100, labels: all.map((r, i) => i === 0 || i === all.length - 1 ? String(r[0]).slice(-8) : ''), series: [{ name: 'Temperature °C', values: all.map(r => r[1]) }, { name: 'Humidity % RH', values: all.map(r => r[2]) }] }, 1);
-  }
-  function load() {
-    const s = document.createElement('script');
-    s.src = 'data/live.js?' + Date.now();
-    s.onload = () => { s.remove(); draw(); };
-    s.onerror = () => { s.remove(); set('status', 'Disconnected. data/live.js is not readable.'); };
-    document.head.append(s);
-  }
-  load(); timer = setInterval(load, 1000);
-  return () => clearInterval(timer);
+  const frame = root.querySelector('.live-frame iframe');
+  if (!frame) return () => {};
+  // Size the frame to the dashboard's own content so the page scrolls, not the frame.
+  const fit = () => {
+    try {
+      const doc = frame.contentDocument;
+      if (!doc || !doc.documentElement) return;
+      const h = Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
+      if (h > 40 && Math.abs(h - frame.clientHeight) > 1) frame.style.height = h + 'px';
+    } catch (_) { /* not readable: the frame keeps its CSS height and scrolls itself */ }
+  };
+  let ro = null;
+  const onLoad = () => {
+    fit();
+    try {
+      if (window.ResizeObserver && frame.contentDocument && frame.contentDocument.body) {
+        ro = new ResizeObserver(fit);
+        ro.observe(frame.contentDocument.body);
+      }
+    } catch (_) {}
+  };
+  frame.addEventListener('load', onLoad);
+  addEventListener('resize', fit);
+  if (frame.contentDocument && frame.contentDocument.readyState === 'complete') onLoad();
+  return () => { frame.removeEventListener('load', onLoad); removeEventListener('resize', fit); if (ro) ro.disconnect(); };
 }
 
 const RENDER = { idea, materials, methods, model, results, analysis, conclusion, references, live };
