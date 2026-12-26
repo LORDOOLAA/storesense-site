@@ -25,7 +25,7 @@ const C = {
    is on, so no line has to cross the board to reach it. */
 const SPOT = { green: -78, yellow: -52, red: -26, buzzer: 2, fan: 30, esp: 60, dht11: 105, dht22: 180, button: 250 };
 const RING = { rx: 3.75, rz: 3.9 };
-const RING_N = { rx: 2.35, rz: 3.85 };
+const RING_N = { rx: 2.45, rz: 3.10 };
 
 /* Two of the photographs are cut out of a white studio backdrop that is still partly in the
    file: the fan's open blade gaps and the soft fringe around the buzzer are opaque white, which
@@ -296,6 +296,7 @@ function mount(stage, model) {
     glow.position.z = -0.03;
     g.add(glow);
     const out = { group: g, mesh, material, glow, w: 1, h: 1, box: boxSize, ready: false };
+    pending += 1;
     loaders.load(file, tex => {
       if (disposed) return;
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -317,6 +318,12 @@ function mount(stage, model) {
       glow.position.y = h / 2;
       out.ready = true;
       geomDirty = true;
+      /* The frame that would pick this up may never run: the map can be off screen while its
+         photographs are still arriving. Refit as soon as the last card has a real size, so the
+         framing is never built from a placeholder. */
+      pending -= 1;
+      if (pending <= 0 && !disposed) refresh();
+      if (disposed) return;
     }, undefined, () => { out.failed = true; });
     return out;
   }
@@ -355,6 +362,7 @@ function mount(stage, model) {
 
   let disposed = false;
   let geomDirty = true;
+  let pending = 0;
 
   model.forEach(md => {
     const deg = SPOT[md.id] != null ? SPOT[md.id] : -180 + (model.indexOf(md) / model.length) * 360;
@@ -611,6 +619,10 @@ function mount(stage, model) {
   /* Rebuild everything that depends on a card's size: the arrow ends, the shadows, the framing. */
   function refresh() {
     geomDirty = false;
+    // if a card is still arriving, frame again on the next frame rather than never
+    let allReady = true;
+    model.forEach(md => nodes[md.id].pieces.forEach(pc => { if (!pc.ready) allReady = false; }));
+    if (!allReady) geomDirty = true;
     model.forEach(md => {
       const n = nodes[md.id];
       const p = n.pieces[0];
