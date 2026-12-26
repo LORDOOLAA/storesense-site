@@ -17,8 +17,8 @@
   const M = {
     /* the tub and the lid are clear polypropylene: nearly colourless face-on, with the
        shader adding a fresnel sheen so the walls and the rim read at grazing angles */
-    tub:       { color: '#e8f6f9', roughness: .055, metalness: 0, opacity: .10, clearcoat: 1, clearcoatRoughness: .03, ior: 1.5, env: 2.9, fresnel: 1.25, fresnelPow: 2.1, shellOpacity: .40 },
-    lid:       { color: '#e6f2f5', roughness: .09, metalness: 0, opacity: .13, clearcoat: 1, clearcoatRoughness: .05, ior: 1.5, env: 2.6, fresnel: 1.05, fresnelPow: 2.3, shellOpacity: .44 },
+    tub:       { color: '#e8f6f9', roughness: .055, metalness: 0, opacity: .10, clearcoat: 1, clearcoatRoughness: .03, ior: 1.5, env: 2.9, fresnel: 1.6, fresnelPow: 1.55, shellOpacity: .40 },
+    lid:       { color: '#e6f2f5', roughness: .09, metalness: 0, opacity: .13, clearcoat: 1, clearcoatRoughness: .05, ior: 1.5, env: 2.6, fresnel: 1.35, fresnelPow: 1.7, shellOpacity: .44 },
     clip:      { color: '#5c3f9c', roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .25 },
     /* four walnut panels, each with its own grain scale and a slightly different tone,
        so the box does not carry the same patch of grain twice */
@@ -32,6 +32,7 @@
     railBlue:  { color: '#2c5c9b', roughness: .55, metalness: 0 },
     pcbBlack:  { color: '#0e1216', roughness: .38, metalness: .15 },
     pcbBlue:   { color: '#1a5ba6', roughness: .45, metalness: .1 },
+    hcBlue:    { color: '#1c4f8f', roughness: .42, metalness: .06 },
     brass:     { color: '#b8893c', roughness: .32, metalness: 1 },
     steel:     { color: '#c4c8ca', roughness: .26, metalness: 1 },
     chrome:    { color: '#d9dcde', roughness: .13, metalness: 1 },
@@ -487,30 +488,33 @@
     {
       id: 'hc05',
       name: 'HC-05 Bluetooth module',
-      mat: M.pcbBlue,
+      mat: M.hcBlue,
       at: [-2.1, FLOOR + 0.08, 5.5], rot: [0, 0, 0], explode: [0.4, 0.2, -1], dist: 19,
       pieces: [
-        /* the ZS-040 carrier: blue board, 37 x 16 mm */
-        { shape: 'rbox', size: [3.7, 0.16, 1.6], r: 0.06, seg: 3, at: [0, 0, 0], mat: M.pcbBlue },
+        /* the ZS-040 carrier: blue board, 37 x 16 mm, edges sawn square */
+        { shape: 'rbox', size: [3.7, 0.16, 1.6], r: 0.02, seg: 2, at: [0, 0, 0], mat: M.hcBlue },
         /* the six-pin header along the near short edge, on 2.54 mm pitch */
-        { shape: 'rbox', size: [0.32, 0.2, 1.5], r: 0.04, seg: 2, at: [-1.55, 0.1, 0], mat: M.blackPl },
+        { shape: 'rbox', size: [0.3, 0.14, 1.42], r: 0.02, seg: 2, at: [-1.58, 0.09, 0], mat: M.blackPl },
         ...[-0.635, -0.381, -0.127, 0.127, 0.381, 0.635].map(z => (
-          { shape: 'rbox', size: [0.07, 0.62, 0.07], r: 0.012, seg: 1, at: [-1.55, -0.28, z], mat: M.brass })),
-        /* the CSR BC417 module in its silver can, standing on the board */
-        { shape: 'rbox', size: [1.5, 0.28, 1.14], r: 0.07, seg: 3, at: [-0.15, 0.22, 0], mat: M.steel },
-        { shape: 'rbox', size: [1.42, 0.03, 1.06], r: 0.02, seg: 1, at: [-0.15, 0.36, 0], mat: M.chrome },
-        /* the passives and the regulator beside the can */
-        { shape: 'rbox', size: [0.4, 0.1, 0.32], r: 0.02, seg: 2, at: [0.75, 0.13, -0.42], mat: M.pcbBlack },
-        { shape: 'cyl', r: 0.09, h: 0.08, seg: 12, at: [0.75, 0.12, 0.05], mat: M.chrome },
-        { shape: 'rbox', size: [0.26, 0.09, 0.18], r: 0.02, seg: 1, at: [0.4, 0.12, 0.5], mat: M.pcbBlack },
-        /* the tiny push button and the status LED */
-        { shape: 'rbox', size: [0.3, 0.12, 0.22], r: 0.03, seg: 2, at: [-1.05, 0.14, 0.5], mat: M.blackPl },
-        { shape: 'cyl', r: 0.05, h: 0.05, seg: 10, at: [-1.05, 0.21, 0.5], mat: M.chrome },
-        { shape: 'cyl', r: 0.07, h: 0.06, seg: 10, at: [-0.62, 0.11, 0.55], mat: M.ledRed },
-        /* the zig-zag trace antenna on the far end, printed on the board */
-        { shape: 'sweep', r: 0.024, seg: 6, samples: 70, mat: M.brass,
-          path: [[1.72, 0.09, -0.5], [1.72, 0.09, 0.5], [1.5, 0.09, 0.5], [1.5, 0.09, -0.5],
-                 [1.28, 0.09, -0.5], [1.28, 0.09, 0.5], [1.06, 0.09, 0.5], [1.06, 0.09, -0.5]] }
+          { shape: 'rbox', size: [0.06, 0.62, 0.06], r: 0.01, seg: 1, at: [-1.58, -0.28, z], mat: M.brass })),
+        /* the CSR BC417 module in its silver can, with the seam round its base */
+        { shape: 'rbox', size: [1.54, 0.05, 1.16], r: 0.02, seg: 2, at: [-0.15, 0.1, 0], mat: M.pcbBlack },
+        { shape: 'rbox', size: [1.5, 0.26, 1.12], r: 0.03, seg: 2, at: [-0.15, 0.22, 0], mat: M.steel },
+        { shape: 'rbox', size: [1.42, 0.02, 1.04], r: 0.015, seg: 1, at: [-0.15, 0.35, 0], mat: M.chrome },
+        /* the chip, the crystal and the passives on the board beside the can */
+        { shape: 'rbox', size: [0.42, 0.1, 0.34], r: 0.015, seg: 2, at: [0.72, 0.13, -0.45], mat: M.pcbBlack },
+        { shape: 'cyl', r: 0.09, h: 0.08, seg: 14, at: [0.72, 0.12, 0.05], mat: M.chrome },
+        { shape: 'rbox', size: [0.22, 0.08, 0.16], r: 0.01, seg: 1, at: [0.72, 0.12, 0.45], mat: M.whitePl },
+        { shape: 'rbox', size: [0.18, 0.08, 0.14], r: 0.01, seg: 1, at: [0.72, 0.12, -0.1], mat: M.whitePl },
+        /* the tactile button and the status LED */
+        { shape: 'rbox', size: [0.26, 0.1, 0.2], r: 0.02, seg: 2, at: [-1.05, 0.13, 0.5], mat: M.blackPl },
+        { shape: 'cyl', r: 0.045, h: 0.05, seg: 12, at: [-1.05, 0.2, 0.5], mat: M.chrome },
+        { shape: 'cyl', r: 0.06, h: 0.06, seg: 12, at: [-0.58, 0.11, 0.55], mat: M.ledRed },
+        /* the zig-zag trace antenna, printed flat on the board */
+        { shape: 'sweep', r: 0.011, seg: 5, samples: 90, mat: M.brass,
+          path: [[1.72, 0.088, -0.52], [1.72, 0.088, 0.52], [1.58, 0.088, 0.52], [1.58, 0.088, -0.52],
+                 [1.44, 0.088, -0.52], [1.44, 0.088, 0.52], [1.3, 0.088, 0.52], [1.3, 0.088, -0.52],
+                 [1.16, 0.088, -0.52], [1.16, 0.088, 0.52], [1.02, 0.088, 0.52], [1.02, 0.088, -0.52]] }
       ]
     },
     {

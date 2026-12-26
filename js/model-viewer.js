@@ -37,6 +37,9 @@ const PAPER = 0xf1f4f3;
 let built = null;
 let open = false, raf = 0, lastFocus = null;
 let explodeTarget = 0, explodeValue = 0, tween = null;
+/* a longer, flatter lens: the near parts stop swelling over the ones behind them,
+   which is what made the fan read as if it sat in front of the front wall */
+const FOV = 29;
 let yaw = SPEC.camera.yaw * RAD, pitch = SPEC.camera.pitch * RAD;
 let yawV = 0, pitchV = 0, zoom = 1, zoomTarget = 1;
 let d0 = 100, d1 = 100, narrow = false;
@@ -151,7 +154,7 @@ function materialFor(spec, maps) {
           + pw.toFixed(2) + ');')
         .replace('#include <dithering_fragment>',
           '#include <dithering_fragment>\n\tgl_FragColor.a = clamp(gl_FragColor.a + mvFres * '
-          + amt.toFixed(2) + ', 0.0, 1.0);\n\tgl_FragColor.rgb += mvFres * 0.09;');
+          + amt.toFixed(2) + ', 0.0, 1.0);\n\tgl_FragColor.rgb += mvFres * 0.12;');
     };
     mat.customProgramCacheKey = () => 'mv-shell-' + amt + '-' + pw;
     mat.userData = { shell: true, baseOpacity: m.opacity };
@@ -317,7 +320,7 @@ function build() {
     p.line = line; p.dot = dot;
   });
 
-  built = { renderer, scene, camera: new THREE.PerspectiveCamera(32, 1, 0.5, 400), group, parts, triangles, maps, shells: [...shells] };
+  built = { renderer, scene, camera: new THREE.PerspectiveCamera(FOV, 1, 0.5, 400), group, parts, triangles, maps, shells: [...shells] };
   applyExplode(0);
   layout();
 }
@@ -403,7 +406,7 @@ function layout() {
   built.camera.updateProjectionMatrix();
   narrow = el.stage.clientWidth < 720;
   el.stage.classList.toggle('mv-narrow', narrow);
-  d0 = fitDistance(0, w / h);
+  d0 = fitDistance(0, w / h) * (narrow ? 1.06 : 1.10);
   d1 = fitDistance(1, w / h);
   assignSides();
   dirty();
@@ -413,7 +416,7 @@ function layout() {
 function assignSides() {
   if (!built) return;
   const w = el.view.clientWidth, h = el.view.clientHeight;
-  const camera = new THREE.PerspectiveCamera(32, w / h, 0.5, 400);
+  const camera = new THREE.PerspectiveCamera(FOV, w / h, 0.5, 400);
   camera.position.copy(target).addScaledVector(direction(), d0 * zoom);
   camera.lookAt(target);
   camera.updateProjectionMatrix();
@@ -430,9 +433,15 @@ function assignSides() {
   while (right.length - left.length > 1) left.push(right.shift());
   const byY = (a, b) => a.y - b.y;
   left.sort(byY); right.sort(byY);
-  const order = narrow ? ranked.sort(byY) : left.concat(right);
   if (narrow) {
-    order.forEach(r => el.labels.append(r.o.label));
+    /* two columns below the model: keep each column on its own side of the build, so the
+       leaders run up their own side instead of crossing the whole frame */
+    const inter = [];
+    for (let i = 0; i < Math.max(left.length, right.length); i++) {
+      if (left[i]) inter.push(left[i]);
+      if (right[i]) inter.push(right[i]);
+    }
+    inter.forEach(r => el.labels.append(r.o.label));
   } else {
     colA.textContent = ''; colB.textContent = '';
     left.forEach(r => colA.append(r.o.label));
@@ -463,7 +472,10 @@ function paint() {
     const lr = lab.getBoundingClientRect();
     let sx, sy;
     if (narrow) {
-      sx = lr.left - sr.left + lr.width / 2;
+      /* leave the label straight above its own part, clamped inside the chip, so the leader
+         is short and steep instead of swinging across the frame from the column centre */
+      const ax0 = ax - sr.left;
+      sx = Math.min(lr.right - sr.left - 9, Math.max(lr.left - sr.left + 9, ax0));
       sy = lr.top - sr.top - 4;
     } else if (colA.contains(lab)) {
       sx = lr.right - sr.left + 7;
@@ -473,11 +485,13 @@ function paint() {
       sy = lr.top - sr.top + lr.height / 2;
     }
     const mx = narrow ? sx : sx + (ax - sx) * .55;
-    const my = narrow ? sy + (ay - sy) * .5 : sy;
+    const my = narrow ? sy + (ay - sy) * .42 : sy;
     o.line.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${ax.toFixed(1)} ${ay.toFixed(1)}`);
     o.dot.setAttribute('cx', ax.toFixed(1));
     o.dot.setAttribute('cy', ay.toFixed(1));
-    o.dot.setAttribute('r', '2.2');
+    o.dot.setAttribute('r', narrow ? '1.9' : '2.2');
+    o.line.style.strokeWidth = narrow ? '0.85px' : '';
+    o.line.style.opacity = narrow ? '.8' : '';
   });
 }
 
