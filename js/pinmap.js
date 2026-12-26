@@ -27,6 +27,13 @@ const SPOT = { green: -78, yellow: -52, red: -26, buzzer: 2, fan: 30, esp: 60, d
 const RING = { rx: 3.75, rz: 3.9 };
 const RING_N = { rx: 2.35, rz: 3.85 };
 
+/* Two of the photographs are cut out of a white studio backdrop that is still partly in the
+   file: the fan's open blade gaps and the soft fringe around the buzzer are opaque white, which
+   reads as a plate under the part. Those two are cleaned at load: near-white becomes transparent
+   and the card is rebuilt from the cleaned alpha, so the part stands on the page with nothing
+   behind it but its own contact shadow. */
+const CLEAN_WHITE = { 'media/parts/fan5v.png': true, 'media/parts/buzzer.png': true };
+
 /* The real component for each part, from the cut-out photographs already in the repository.
    `box` is the space the card may fill, in board units (the board is 3 units long, 53 mm).
    Sizes keep the parts in proportion to each other: the fan and the sensors are large, the
@@ -71,6 +78,46 @@ function radialTexture(stops) {
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+/* Draw a photograph on a canvas, drop its near-white backdrop, and crop what is left to the
+   pixels that are still there. Returns a texture, or null if the canvas cannot be read. */
+function stripWhite(img) {
+  try {
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const id = g.getImageData(0, 0, w, h);
+    const d = id.data;
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const r = d[i], gg = d[i + 1], b = d[i + 2], a = d[i + 3];
+      if (!a) continue;
+      const lo = Math.min(r, gg, b);
+      // the backdrop is white: kill it, and fade the near-white fringe out with it
+      if (lo >= 246) { d[i + 3] = 0; continue; }
+      if (lo >= 228) d[i + 3] = Math.round(a * (246 - lo) / 18);
+      if (d[i + 3] < 8) { d[i + 3] = 0; continue; }
+      const x = p % w, y = (p - x) / w;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    if (maxX < 0) return null;
+    const pad = 2;
+    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+    g.putImageData(id, 0, 0);
+    const out = document.createElement('canvas');
+    out.width = maxX - minX + 1; out.height = maxY - minY + 1;
+    out.getContext('2d').drawImage(cv, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+    return new THREE.CanvasTexture(out);
+  } catch (e) {
+    return null;
+  }
 }
 
 /* ================================================================== */
@@ -254,9 +301,12 @@ function mount(stage, model) {
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       tex.minFilter = THREE.LinearMipmapLinearFilter;
-      material.map = tex;
+      const cleaned = CLEAN_WHITE[file] ? stripWhite(tex.image) : null;
+      const src = cleaned || tex;
+      if (cleaned) { cleaned.colorSpace = THREE.SRGBColorSpace; cleaned.anisotropy = tex.anisotropy; }
+      material.map = src;
       material.needsUpdate = true;
-      const ar = (tex.image.width || 1) / (tex.image.height || 1);
+      const ar = (src.image.width || 1) / (src.image.height || 1);
       let w = boxSize[0], h = w / ar;
       if (h > boxSize[1]) { h = boxSize[1]; w = h * ar; }
       out.w = w; out.h = h;
@@ -539,10 +589,14 @@ function mount(stage, model) {
   const H2 = () => canvas.clientHeight || 1;
   const fitPoints = [];
 
-  const placeRing = rg => {
+  /* At the narrow width the ring closes up: the radio is pushed a little further out so its card
+     never touches the fan's. */
+  const NUDGE_N = { esp: 1.14 };
+  const placeRing = (rg, narrow) => {
     model.forEach(md => {
       const a = (SPOT[md.id] != null ? SPOT[md.id] : 0) * Math.PI / 180;
-      const x = rg.rx * Math.sin(a), z = rg.rz * Math.cos(a);
+      const k = narrow && NUDGE_N[md.id] ? NUDGE_N[md.id] : 1;
+      const x = rg.rx * k * Math.sin(a), z = rg.rz * k * Math.cos(a);
       nodes[md.id].group.position.set(x, 0, z);
       nodes[md.id].anchor.set(x, 0, z);
       if (!nodes[md.id].shadow) {
@@ -597,7 +651,7 @@ function mount(stage, model) {
     const rg = narrow ? RING_N : RING;
     if (rg !== ringUsed) {
       ringUsed = rg;
-      placeRing(rg);
+      placeRing(rg, narrow);
       geomDirty = true;
     }
     stage.classList.toggle('pm-narrow', narrow);
@@ -762,7 +816,7 @@ function mount(stage, model) {
     if (!reduce || dirty) { leaders(); dirty = false; }
   }
 
-  placeRing(RING);
+  placeRing(RING, false);
   layout(true);
   setActive(null);
   raf = requestAnimationFrame(frame);
