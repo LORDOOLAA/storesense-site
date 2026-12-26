@@ -12,9 +12,9 @@ window.Charts = (() => {
     tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 12) + 'px';
   }
   function bars(el, c, p) {
-    const w = el.clientWidth, h = c.rows.length * 46 + 24, n = v => v.toFixed(c.dec), rc = c.rowColors || [];
+    const w = el.clientWidth, h = c.rows.length * 46 + 24, n = v => v.toFixed(c.dec), rc = c.rowColors || [], rl = c.rowLabelColors || [];
     el.innerHTML = `<svg width="${w}" height="${h}" role="img" aria-label="${c.rows.map(r => r[0] + ' ' + n(r[1]) + c.unit).join(', ')}">`
-      + c.rows.map(([l, v, t], i) => `<g data-tip="${t || l + ': ' + n(v) + c.unit}" transform="translate(0 ${i * 46})"><rect class="hit" width="${w}" height="42"/><text y="15"${rc[i] ? ` fill="${rc[i]}"` : ''}>${l}</text><text x="${w}" y="15" text-anchor="end">${n(v * p)}${c.unit}</text><rect class="track" y="24" width="${w}" height="12" rx="3"/><rect class="bar" y="24" width="${w * v / c.max * p}" height="12" rx="3"${rc[i] ? ` style="fill:${rc[i]}"` : ''}/></g>`).join('')
+      + c.rows.map(([l, v, t], i) => `<g data-tip="${t || l + ': ' + n(v) + c.unit}" transform="translate(0 ${i * 46})"><rect class="hit" width="${w}" height="42"/><text y="15"${(rl[i] || rc[i]) ? ` fill="${rl[i] || rc[i]}"` : ''}>${l}</text><text x="${w}" y="15" text-anchor="end">${n(v * p)}${c.unit}</text><rect class="track" y="24" width="${w}" height="12" rx="3"/><rect class="bar" y="24" width="${w * v / c.max * p}" height="12" rx="3"${rc[i] ? ` style="fill:${rc[i]}"` : ''}/></g>`).join('')
       + [0, .25, .5, .75, 1].map(f => `<text class="tick" x="${w * f}" y="${h - 6}" text-anchor="${f === 0 ? 'start' : f === 1 ? 'end' : 'middle'}">${+(c.max * f * p).toFixed(c.max < 4 ? 2 : 0)}</text>`).join('') + '</svg>';
   }
   // Grouped bars and line or stepped-line charts.
