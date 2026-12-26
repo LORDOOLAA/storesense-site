@@ -282,7 +282,8 @@ function conclusion() {
 
 function references() {
   if (!D.references.length) return block('<p class="lede">The full reference list is printed on the project poster.</p>');
-  return block(`<ol class="refs">${D.references.map(([text, id, where]) => { const url = !id ? '' : id.startsWith('http') ? id : 'https://doi.org/' + id; return `<li>${text}${url ? ` <a href="${url}" target="_blank" rel="noopener">${url}</a>` : ''}${where ? ` <em>Supports: ${where}</em>` : ''}</li>`; }).join('')}</ol>`);
+  return block(`<ol class="refs">${D.references.map(([text, id, where]) => { const url = !id ? '' : id.startsWith('http') ? id : 'https://doi.org/' + id; return `<li>${text}${url ? ` <a href="${url}" target="_blank" rel="noopener">${url}</a>` : ''}${where ? ` <em>Supports: ${where}</em>` : ''}</li>`; }).join('')}</ol>`
+    + `<p class="coda">The project poster: <a href="media/poster.pdf" target="_blank" rel="noopener">StoreSense poster (PDF)</a></p>`);
 }
 
 // Live dashboard. The device dashboard is its own page in dashboard/index.html, framed

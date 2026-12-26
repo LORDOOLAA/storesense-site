@@ -25,6 +25,7 @@ Live page: https://lordoolaa.github.io/storesense-site/
 | `datasets/real/` | The two test sessions the reported accuracy was computed on. See Data below. |
 | `dashboard/index.html` | The device dashboard. It reads a board over Web Serial or Web Bluetooth and stays empty until one is connected: no sample rows, no demo mode. |
 | `media/` | Photographs of the prototype and of the build, the figures, the construction video and its poster, and the 3D exports. `media/README.txt` lists each file. |
+| `media/poster.pdf` | The project poster (PDF). |
 | `vendor/` | Three.js r186, wrapped once as a plain script, and Chart.js. Both are ordinary local files, so the page opens from disk. |
 | `fonts/` | Bodoni Moda and Hanken Grotesk, with their licences. |
 
