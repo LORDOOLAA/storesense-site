@@ -132,8 +132,29 @@ function materialFor(spec, maps) {
   } else if (m.opacity != null && m.opacity < 1) {
     mat.transparent = true;
     mat.opacity = m.opacity;
-    mat.depthWrite = false;
+    /* a clear shell keeps its depth: without it the back faces of the box blend over the
+       front ones in draw order and every moulded edge picks up a dotted seam */
+    mat.depthWrite = !!m.fresnel;
     mat.side = THREE.DoubleSide;
+  }
+  if (m.fresnel && m.opacity != null && m.opacity < 1) {
+    /* a clear moulded shell: the faces stay glassy and nearly invisible head-on, and the
+       shader thickens the plastic towards the silhouette, the way a real wall catches light
+       at a grazing angle. Base opacity stays low, so the tub never turns milky. */
+    const amt = m.fresnel, pw = m.fresnelPow == null ? 2.2 : m.fresnelPow;
+    mat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <clipping_planes_fragment>',
+          '#include <clipping_planes_fragment>\n\tfloat mvFres = 0.0;')
+        .replace('#include <normal_fragment_begin>',
+          '#include <normal_fragment_begin>\n\tmvFres = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), '
+          + pw.toFixed(2) + ');')
+        .replace('#include <dithering_fragment>',
+          '#include <dithering_fragment>\n\tgl_FragColor.a = clamp(gl_FragColor.a + mvFres * '
+          + amt.toFixed(2) + ', 0.0, 1.0);\n\tgl_FragColor.rgb += mvFres * 0.09;');
+    };
+    mat.customProgramCacheKey = () => 'mv-shell-' + amt + '-' + pw;
+    mat.userData = { shell: true, baseOpacity: m.opacity };
   }
   mat.envMapIntensity = m.env == null ? 1 : m.env;
   mat.name = m.color;
@@ -222,6 +243,7 @@ function build() {
   }
 
   let triangles = 0;
+  const shells = new Set();
   const parts = SPEC.parts.map(part => {
     const geo = G.build(part);
     const node = new THREE.Group();
@@ -241,9 +263,12 @@ function build() {
         for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * s, uv.getY(i) * s);
         uv.needsUpdate = true;
       }
+      if (material.userData && material.userData.shell) shells.add(material);
       const mesh = new THREE.Mesh(geometry, material);
       mesh.castShadow = !(material.transparent || (prim.material && prim.material.transmission > 0));
-      mesh.receiveShadow = true;
+      /* a clear shell catches no shadow of its own: the shadow map on a thin transparent
+         surface reads as a field of acne dots, and a glassy wall does not need it */
+      mesh.receiveShadow = !material.transparent;
       triangles += prim.triangleCount;
       node.add(mesh);
       return mesh;
@@ -292,7 +317,7 @@ function build() {
     p.line = line; p.dot = dot;
   });
 
-  built = { renderer, scene, camera: new THREE.PerspectiveCamera(32, 1, 0.5, 400), group, parts, triangles, maps };
+  built = { renderer, scene, camera: new THREE.PerspectiveCamera(32, 1, 0.5, 400), group, parts, triangles, maps, shells: [...shells] };
   applyExplode(0);
   layout();
 }
@@ -301,6 +326,12 @@ function build() {
 function applyExplode(p) {
   explodeValue = p;
   if (!built) return;
+  if (built.shells) {
+    built.shells.forEach(m => {
+      const b = m.userData.baseOpacity == null ? 0.12 : m.userData.baseOpacity;
+      m.opacity = Math.min(0.34, b * (1 + 1.7 * p));
+    });
+  }
   built.parts.forEach(o => {
     o.node.position.copy(o.home).addScaledVector(o.dir, o.dist * p);
   });
@@ -339,6 +370,7 @@ function fitDistance(p, aspect) {
     const base = o.home.clone().addScaledVector(o.dir, o.dist * p);
     o.corners.forEach(c => points.push(c.clone().add(base)));
   });
+  const mxm = narrow ? 0.975 : 0.86, mym = narrow ? 0.94 : 0.82;
   const at = d => {
     camera.position.copy(target).addScaledVector(dir, d);
     camera.lookAt(target);
@@ -350,7 +382,7 @@ function fitDistance(p, aspect) {
       mx = Math.max(mx, Math.abs(v.x));
       my = Math.max(my, Math.abs(v.y));
     });
-    return Math.max(mx / 0.86, my / 0.82);
+    return Math.max(mx / mxm, my / mym);
   };
   let lo = 4, hi = 400;
   for (let i = 0; i < 26; i++) {
@@ -616,6 +648,22 @@ function focus(partId, opts) {
   return true;
 }
 
+/* used by the stills and the verification step: centre the camera on the exploded spread
+   and fit it, so the parts fill the frame instead of drifting into one corner */
+function frameExploded() {
+  if (!built) return false;
+  const c = new THREE.Vector3();
+  built.parts.forEach(o => c.add(o.node.position.clone().add(o.centre)));
+  c.divideScalar(Math.max(1, built.parts.length));
+  target.copy(c);
+  d0 = fitDistance(explodeValue, built.camera.aspect);
+  d1 = d0;
+  zoomTarget = 1; zoom = reduce() ? 1 : zoom;
+  assignSides();
+  dirty();
+  return true;
+}
+
 function view(opts) {
   if (!built) return false;
   if (opts && opts.yaw != null) yaw = opts.yaw * RAD;
@@ -648,6 +696,7 @@ window.ModelViewer = {
   explode: on => setExplode(!!on),
   focus: (id, opts) => focus(id, opts),
   view: opts => view(opts),
+  frameExploded: () => frameExploded(),
   stats: () => ({
     parts: built ? built.parts.length : 0,
     webgl: !!built,

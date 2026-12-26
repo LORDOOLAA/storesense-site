@@ -29,32 +29,67 @@
     return v;
   }
 
-  /* walnut veneer: long grain running along u, with darker ring lines across it */
+  /* the same noise with a lattice that wraps, so a tile repeats without a seam.
+     Frequencies are whole numbers of cells, which is what makes the wrap land exactly. */
+  function noise2p(x, y, px, py, seed) {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    const xf = smooth(x - xi), yf = smooth(y - yi);
+    const wx = i => ((i % px) + px) % px, wy = i => ((i % py) + py) % py;
+    const a = hash(wx(xi), wy(yi), seed), b = hash(wx(xi + 1), wy(yi), seed);
+    const c = hash(wx(xi), wy(yi + 1), seed), d = hash(wx(xi + 1), wy(yi + 1), seed);
+    const ab = a + (b - a) * xf, cd = c + (d - c) * xf;
+    return ab + (cd - ab) * yf;
+  }
+  function fbmP(x, y, fx, fy, seed, octaves) {
+    let v = 0, amp = 0.5, f = 1, norm = 0;
+    for (let i = 0; i < (octaves || 4); i++) {
+      v += noise2p(x * fx * f, y * fy * f, fx * f, fy * f, seed + i * 17) * amp;
+      norm += amp;
+      amp *= 0.5; f *= 2;
+    }
+    return v / norm;
+  }
+
+  /* Walnut: fine straight grain along u, thin pores, a quiet drift of tone.
+     A real board is a narrow band of browns, so the whole map stays between a dark
+     heart and a pale edge — no high-contrast stripes, and the tile repeats seamlessly. */
   function wood(size) {
     size = size || 512;
     const data = new Uint8ClampedArray(size * size * 4);
-    const dark = [50, 32, 20], mid = [84, 56, 35], light = [108, 75, 48];
+    const ramp = [
+      [0.00, [34, 22, 13]],
+      [0.38, [50, 33, 20]],
+      [0.70, [68, 46, 29]],
+      [1.00, [86, 61, 40]]
+    ];
+    const sample = t => {
+      t = Math.min(1, Math.max(0, t));
+      for (let i = 1; i < ramp.length; i++) {
+        if (t <= ramp[i][0]) {
+          const a = ramp[i - 1], b = ramp[i];
+          const k = (t - a[0]) / ((b[0] - a[0]) || 1);
+          return [0, 1, 2].map(c => a[1][c] + (b[1][c] - a[1][c]) * k);
+        }
+      }
+      return ramp[ramp.length - 1][1];
+    };
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
         const u = x / size, v = y / size;
-        /* the grain lines wander along the length and repeat across the width */
-        const warp = fbm(u * 2.2, v * 1.6, 7, 4) - 0.5;
-        const ring = v * 24 + warp * 1.5 + (fbm(u * 1.2, v * 9, 31, 3) - 0.5) * 0.5;
-        let t = 0.5 + 0.5 * Math.sin(ring * Math.PI * 2);
-        t = Math.pow(t, 2.4);
-        /* fine pores and a slow colour drift */
-        const pores = (fbm(u * 90, v * 22, 91, 3) - 0.5) * 0.30;
-        const drift = (fbm(u * 1.1, v * 0.9, 5, 2) - 0.5) * 0.20;
-        const k = Math.min(1, Math.max(0, t * 0.85 + 0.12 + pores + drift));
+        /* growth rings: a handful of soft bands across the board, drifting along it */
+        const warp = fbmP(u, v, 3, 2, 7, 3) - 0.5;
+        const ring = v * 6 + warp * 0.7 + (fbmP(u, v, 5, 6, 31, 2) - 0.5) * 0.16;
+        let band = 0.5 + 0.5 * Math.sin(ring * Math.PI * 2);
+        band = Math.pow(band, 1.3);
+        /* pores: short dark dashes running with the grain, not across it */
+        const pore = fbmP(u, v, 3, 44, 91, 2);
+        const streak = Math.max(0, pore - 0.56) * 1.3;
+        /* a slow tone drift, so two panels never carry the same patch of grain */
+        const drift = fbmP(u, v, 2, 2, 5, 2) - 0.5;
+        const k = 0.58 + band * 0.26 + drift * 0.30 - streak * 0.40;
+        const c = sample(k);
         const i = (y * size + x) * 4;
-        for (let c = 0; c < 3; c++) {
-          const lo = dark[c], hi = mid[c], top = light[c];
-          const value = k < 0.62
-            ? lo + (hi - lo) * (k / 0.62)
-            : hi + (top - hi) * ((k - 0.62) / 0.38);
-          data[i + c] = value;
-        }
-        data[i + 3] = 255;
+        data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255;
       }
     }
     return { width: size, height: size, data };

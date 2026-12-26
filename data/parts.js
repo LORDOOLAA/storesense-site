@@ -15,11 +15,17 @@
      Physically sensible values: matte plastics sit near 0.6 roughness, gloss mouldings and
      clearcoat near 0.15, brass and steel are metals, the tub is a thin translucent shell. */
   const M = {
-    tub:       { color: '#eef6f7', roughness: .08, metalness: 0, opacity: .19, clearcoat: 1, clearcoatRoughness: .05, ior: 1.49, env: 2.4 },
-    lid:       { color: '#eaf2f4', roughness: .12, metalness: 0, opacity: .24, clearcoat: 1, clearcoatRoughness: .07, ior: 1.49, env: 2.2 },
+    /* the tub and the lid are clear polypropylene: nearly colourless face-on, with the
+       shader adding a fresnel sheen so the walls and the rim read at grazing angles */
+    tub:       { color: '#e8f6f9', roughness: .055, metalness: 0, opacity: .10, clearcoat: 1, clearcoatRoughness: .03, ior: 1.5, env: 2.9, fresnel: 1.25, fresnelPow: 2.1, shellOpacity: .40 },
+    lid:       { color: '#e6f2f5', roughness: .09, metalness: 0, opacity: .13, clearcoat: 1, clearcoatRoughness: .05, ior: 1.5, env: 2.6, fresnel: 1.05, fresnelPow: 2.3, shellOpacity: .44 },
     clip:      { color: '#5c3f9c', roughness: .32, metalness: 0, clearcoat: .7, clearcoatRoughness: .25 },
-    wood:      { color: '#ffffff', roughness: .60, metalness: 0, map: 'wood', uv: 16 },
-    woodEdge:  { color: '#cbbcb2', roughness: .68, metalness: 0, map: 'wood', uv: 6 },
+    /* four walnut panels, each with its own grain scale and a slightly different tone,
+       so the box does not carry the same patch of grain twice */
+    wood:      { color: '#ffffff', roughness: .47, metalness: 0, map: 'wood', uv: 2.2, clearcoat: .22, clearcoatRoughness: .45 },
+    woodB:     { color: '#f1e7dd', roughness: .49, metalness: 0, map: 'wood', uv: 1.7, clearcoat: .22, clearcoatRoughness: .45 },
+    woodC:     { color: '#f8f1e9', roughness: .46, metalness: 0, map: 'wood', uv: 2.8, clearcoat: .22, clearcoatRoughness: .45 },
+    woodEdge:  { color: '#c9b8ac', roughness: .70, metalness: 0, map: 'wood', uv: 5.5 },
     bread:     { color: '#eceae1', roughness: .55, metalness: 0 },
     breadDark: { color: '#31383a', roughness: .85, metalness: 0 },
     railRed:   { color: '#b8433a', roughness: .55, metalness: 0 },
@@ -32,6 +38,7 @@
     blackPl:   { color: '#14181a', roughness: .52, metalness: .06 },
     glossBlk:  { color: '#0d0f11', roughness: .30, metalness: .04, clearcoat: .8, clearcoatRoughness: .3 },
     whitePl:   { color: '#f1efe7', roughness: .52, metalness: 0 },
+    labelInk:  { color: '#4e555b', roughness: .55, metalness: 0 },
     sensorW:   { color: '#e7e4d8', roughness: .62, metalness: 0 },
     sensorB:   { color: '#3c86c8', roughness: .48, metalness: .02 },
     relayBlue: { color: '#1c60ad', roughness: .40, metalness: .06 },
@@ -56,8 +63,11 @@
   };
 
   /* Tub, lid and box, shared by the parts that have to line up with them. */
-  const TUB = { l: 40, h: 22, d: 26, wall: 0.5 };
-  const LID = { l: 41.4, h: 1.0, d: 27.4, y: 22.6 };
+  const TUB = { l: 40, h: 22, d: 26, wall: 0.7 };
+  const WALL_H = 20.6;                        /* the wall, floor to rim */
+  const WALL_TOP = TUB.wall + WALL_H;         /* where the rim band starts */
+  const RIM_H = 1.1;
+  const LID = { l: 41.4, h: 1.0, d: 27.4, y: WALL_TOP + RIM_H + 0.5 };
   const BOX = { x: -6.5, y: 0.5, z: -1, inner: [20, 15, 14], wall: 0.6 };
   const FLOOR = BOX.y + BOX.wall;                 /* the top of the wooden box floor */
 
@@ -68,24 +78,35 @@
       mat: M.tub,
       at: [0, 0, 0], rot: [0, 0, 0], explode: [0, -0.35, -1], dist: 32,
       pieces: [
-        { shape: 'rbox', size: [TUB.l, TUB.wall, TUB.d], r: 0.7, seg: 3, at: [0, TUB.wall / 2, 0], mat: M.tub },
-        { shape: 'rbox', size: [TUB.wall, TUB.h - 0.5, TUB.d - 1], r: 0.4, seg: 3, at: [-TUB.l / 2 + TUB.wall / 2, TUB.wall + (TUB.h - 0.5) / 2, 0], mat: M.tub },
-        { shape: 'rbox', size: [TUB.wall, TUB.h - 0.5, TUB.d - 1], r: 0.4, seg: 3, at: [TUB.l / 2 - TUB.wall / 2, TUB.wall + (TUB.h - 0.5) / 2, 0], mat: M.tub },
-        { shape: 'rbox', size: [TUB.l - 1, TUB.h - 0.5, TUB.wall], r: 0.4, seg: 3, at: [0, TUB.wall + (TUB.h - 0.5) / 2, -TUB.d / 2 + TUB.wall / 2], mat: M.tub },
+        /* the floor and four walls, 7 mm of clear polypropylene, stacked so no two faces
+           share a plane — shared planes on thin transparent shells read as a dotted seam */
+        { shape: 'rbox', size: [TUB.l, TUB.wall, TUB.d], r: 0.7, seg: 4, at: [0, TUB.wall / 2, 0], mat: M.tub },
+        { shape: 'rbox', size: [TUB.wall, WALL_H, TUB.d - 1.4], r: 0.3, seg: 8, at: [-TUB.l / 2 + TUB.wall / 2, TUB.wall + WALL_H / 2, 0], mat: M.tub },
+        { shape: 'rbox', size: [TUB.wall, WALL_H, TUB.d - 1.4], r: 0.3, seg: 8, at: [TUB.l / 2 - TUB.wall / 2, TUB.wall + WALL_H / 2, 0], mat: M.tub },
+        { shape: 'rbox', size: [TUB.l - 1.4, WALL_H, TUB.wall], r: 0.3, seg: 8, at: [0, TUB.wall + WALL_H / 2, -TUB.d / 2 + TUB.wall / 2], mat: M.tub },
         /* the front wall, bored for the fan */
-        { shape: 'plate', size: [TUB.l - 1, TUB.h - 0.5], thick: TUB.wall, r: 0.4, seg: 128,
-          hole: { r: 3.6, cx: 11, cy: 8.5 - (TUB.wall + (TUB.h - 0.5) / 2) },
-          at: [0, TUB.wall + (TUB.h - 0.5) / 2, TUB.d / 2 - TUB.wall / 2], mat: M.tub },
-        /* the moulded rim the lid clips onto */
-        { shape: 'rbox', size: [TUB.l + 1.2, 1.0, 1.3], r: 0.3, seg: 3, at: [0, TUB.h - 0.3, TUB.d / 2 - 0.4], mat: M.tub },
-        { shape: 'rbox', size: [TUB.l + 1.2, 1.0, 1.3], r: 0.3, seg: 3, at: [0, TUB.h - 0.3, -TUB.d / 2 + 0.4], mat: M.tub },
-        { shape: 'rbox', size: [1.3, 1.0, TUB.d + 0.2], r: 0.3, seg: 3, at: [-TUB.l / 2 + 0.4, TUB.h - 0.3, 0], mat: M.tub },
-        { shape: 'rbox', size: [1.3, 1.0, TUB.d + 0.2], r: 0.3, seg: 3, at: [TUB.l / 2 - 0.4, TUB.h - 0.3, 0], mat: M.tub },
-        /* the two horizontal ribs down each long side */
-        { shape: 'rbox', size: [0.34, 0.7, 24.5], r: 0.15, seg: 2, at: [-TUB.l / 2 - 0.02, 6.4, 0], mat: M.tub },
-        { shape: 'rbox', size: [0.34, 0.7, 24.5], r: 0.15, seg: 2, at: [-TUB.l / 2 - 0.02, 14.6, 0], mat: M.tub },
-        { shape: 'rbox', size: [0.34, 0.7, 24.5], r: 0.15, seg: 2, at: [TUB.l / 2 + 0.02, 6.4, 0], mat: M.tub },
-        { shape: 'rbox', size: [0.34, 0.7, 24.5], r: 0.15, seg: 2, at: [TUB.l / 2 + 0.02, 14.6, 0], mat: M.tub }
+        { shape: 'plate', size: [TUB.l - 1.4, WALL_H], thick: TUB.wall, r: 0.3, seg: 128,
+          hole: { r: 3.6, cx: 11, cy: 8.5 - (TUB.wall + WALL_H / 2) },
+          at: [0, TUB.wall + WALL_H / 2, TUB.d / 2 - TUB.wall / 2], mat: M.tub },
+        /* the moulded rim the lid clips onto: one broad band the walls butt into, so the
+           opening of the tub reads as a rolled plastic edge rather than a drawn line */
+        { shape: 'rbox', size: [TUB.l + 0.9, RIM_H, 0.8], r: 0.35, seg: 10, at: [0, WALL_TOP + RIM_H / 2, TUB.d / 2 - TUB.wall / 2], mat: M.tub },
+        { shape: 'rbox', size: [TUB.l + 0.9, RIM_H, 0.8], r: 0.35, seg: 10, at: [0, WALL_TOP + RIM_H / 2, -TUB.d / 2 + TUB.wall / 2], mat: M.tub },
+        { shape: 'rbox', size: [0.8, RIM_H, TUB.d + 0.9], r: 0.35, seg: 10, at: [-TUB.l / 2 + TUB.wall / 2, WALL_TOP + RIM_H / 2, 0], mat: M.tub },
+        { shape: 'rbox', size: [0.8, RIM_H, TUB.d + 0.9], r: 0.35, seg: 10, at: [TUB.l / 2 - TUB.wall / 2, WALL_TOP + RIM_H / 2, 0], mat: M.tub },
+        /* the moulded posts down the four corners: the verticals give the walls something
+           to catch the light on, which is what makes a clear tub read at all */
+        ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([sx, sz]) => (
+          { shape: 'rbox', size: [1.6, WALL_H - 0.5, 1.6], r: 0.45, seg: 8, at: [sx * (TUB.l / 2 - 0.5), TUB.wall + (WALL_H - 0.5) / 2, sz * (TUB.d / 2 - 0.5)], mat: M.tub })),
+        /* a foot band round the base, and two ribs down each long side */
+        { shape: 'rbox', size: [TUB.l + 0.5, 0.55, 0.4], r: 0.14, seg: 3, at: [0, 0.45, TUB.d / 2 + 0.05], mat: M.tub },
+        { shape: 'rbox', size: [TUB.l + 0.5, 0.55, 0.4], r: 0.14, seg: 3, at: [0, 0.45, -TUB.d / 2 - 0.05], mat: M.tub },
+        { shape: 'rbox', size: [0.4, 0.55, TUB.d + 0.5], r: 0.14, seg: 3, at: [TUB.l / 2 + 0.05, 0.45, 0], mat: M.tub },
+        { shape: 'rbox', size: [0.4, 0.55, TUB.d + 0.5], r: 0.14, seg: 3, at: [-TUB.l / 2 - 0.05, 0.45, 0], mat: M.tub },
+        { shape: 'rbox', size: [0.34, 0.8, TUB.d - 2.6], r: 0.16, seg: 3, at: [-TUB.l / 2 - 0.12, 6.4, 0], mat: M.tub },
+        { shape: 'rbox', size: [0.34, 0.8, TUB.d - 2.6], r: 0.16, seg: 3, at: [-TUB.l / 2 - 0.12, 14.6, 0], mat: M.tub },
+        { shape: 'rbox', size: [0.34, 0.8, TUB.d - 2.6], r: 0.16, seg: 3, at: [TUB.l / 2 + 0.12, 6.4, 0], mat: M.tub },
+        { shape: 'rbox', size: [0.34, 0.8, TUB.d - 2.6], r: 0.16, seg: 3, at: [TUB.l / 2 + 0.12, 14.6, 0], mat: M.tub }
       ]
     },
     {
@@ -94,16 +115,15 @@
       mat: M.lid,
       at: [0, LID.y, 0], rot: [0, 0, 0], explode: [0, 1, 0], dist: 26,
       pieces: [
-        { shape: 'rbox', size: [LID.l, LID.h, LID.d], r: 0.55, seg: 3, at: [0, 0, 0], mat: M.lid },
-        { shape: 'rbox', size: [LID.l - 3.2, 0.4, LID.d - 3.2], r: 0.5, seg: 3, at: [0, 0.5, 0], mat: M.lid },
-        /* moulded ribs across the panel */
-        ...[-8, -4, 0, 4, 8].map(z => (
-          { shape: 'rbox', size: [LID.l - 5.4, 0.22, 0.5], r: 0.1, seg: 2, at: [0, 0.66, z], mat: M.lid })),
-        /* the inner lip that drops inside the tub rim */
-        { shape: 'rbox', size: [LID.l - 1.6, 1.3, 0.4], r: 0.15, seg: 2, at: [0, -0.8, LID.d / 2 - 0.9], mat: M.lid },
-        { shape: 'rbox', size: [LID.l - 1.6, 1.3, 0.4], r: 0.15, seg: 2, at: [0, -0.8, -LID.d / 2 + 0.9], mat: M.lid },
-        { shape: 'rbox', size: [0.4, 1.3, LID.d - 1.6], r: 0.15, seg: 2, at: [-LID.l / 2 + 0.9, -0.8, 0], mat: M.lid },
-        { shape: 'rbox', size: [0.4, 1.3, LID.d - 1.6], r: 0.15, seg: 2, at: [LID.l / 2 - 0.9, -0.8, 0], mat: M.lid },
+        /* the panel, sitting on the rim band rather than through it */
+        { shape: 'rbox', size: [LID.l, LID.h, LID.d], r: 0.7, seg: 10, at: [0, 0, 0], mat: M.lid },
+        /* a raised centre panel, the stiffening moulding every tub lid has */
+        { shape: 'rbox', size: [LID.l - 4.2, 0.4, LID.d - 4.2], r: 0.6, seg: 10, at: [0, 0.6, 0], mat: M.lid },
+        /* the lip that drops inside the tub wall, clear of the rim */
+        { shape: 'rbox', size: [LID.l - 4.2, 1.2, 0.4], r: 0.14, seg: 3, at: [0, -1.0, LID.d / 2 - 1.65], mat: M.lid },
+        { shape: 'rbox', size: [LID.l - 4.2, 1.2, 0.4], r: 0.14, seg: 3, at: [0, -1.0, -LID.d / 2 + 1.65], mat: M.lid },
+        { shape: 'rbox', size: [0.4, 1.2, LID.d - 4.2], r: 0.14, seg: 3, at: [-LID.l / 2 + 1.65, -1.0, 0], mat: M.lid },
+        { shape: 'rbox', size: [0.4, 1.2, LID.d - 4.2], r: 0.14, seg: 3, at: [LID.l / 2 - 1.65, -1.0, 0], mat: M.lid },
         /* the two purple clips */
         { shape: 'rbox', size: [3.0, 0.7, 6.4], r: 0.3, seg: 3, at: [-20.0, 0.55, 0], mat: M.clip },
         { shape: 'rbox', size: [3.0, 0.7, 6.4], r: 0.3, seg: 3, at: [20.0, 0.55, 0], mat: M.clip },
@@ -119,14 +139,15 @@
       mat: M.wood,
       at: [BOX.x, BOX.y, BOX.z], rot: [0, 0, 0], explode: [-1, 0.15, 0], dist: 26,
       pieces: [
-        /* floor, back and both sides, walnut ply 6 mm, edges just broken */
+        /* floor, back and both sides, walnut ply 6 mm, edges just broken. Each panel takes
+           a different tint and grain scale, the way four cut pieces of one board would */
         { shape: 'rbox', size: [21.2, BOX.wall, 16.2], r: 0.06, seg: 2, at: [0, BOX.wall / 2, 0], mat: M.wood },
-        { shape: 'rbox', size: [21.2, 14, BOX.wall], r: 0.06, seg: 2, at: [0, BOX.wall + 7, -7.8], mat: M.wood },
-        { shape: 'rbox', size: [BOX.wall, 14, 14.6], r: 0.06, seg: 2, at: [-10.3, BOX.wall + 7, 0], mat: M.wood },
+        { shape: 'rbox', size: [21.2, 14, BOX.wall], r: 0.06, seg: 2, at: [0, BOX.wall + 7, -7.8], mat: M.woodB },
+        { shape: 'rbox', size: [BOX.wall, 14, 14.6], r: 0.06, seg: 2, at: [-10.3, BOX.wall + 7, 0], mat: M.woodC },
         { shape: 'rbox', size: [BOX.wall, 14, 14.6], r: 0.06, seg: 2, at: [10.3, BOX.wall + 7, 0], mat: M.wood },
         /* front: a low panel and one upright, leaving the opening the build is worked through */
-        { shape: 'rbox', size: [21.2, 3.2, BOX.wall], r: 0.06, seg: 2, at: [0, BOX.wall + 1.6, 7.8], mat: M.wood },
-        { shape: 'rbox', size: [4.4, 8.4, BOX.wall], r: 0.06, seg: 2, at: [-8.4, BOX.wall + 7.4, 7.8], mat: M.wood },
+        { shape: 'rbox', size: [21.2, 3.2, BOX.wall], r: 0.06, seg: 2, at: [0, BOX.wall + 1.6, 7.8], mat: M.woodB },
+        { shape: 'rbox', size: [4.4, 8.4, BOX.wall], r: 0.06, seg: 2, at: [-8.4, BOX.wall + 7.4, 7.8], mat: M.woodC },
         /* the finger joints where the laser-cut panels meet, read along the top edges */
         ...[0, 1, 2, 3, 4, 5, 6].flatMap(k => [
           { shape: 'rbox', size: [0.9, 0.45, 0.62], r: 0.05, seg: 1, at: [-9.3 + k * 3.1, BOX.wall + 14.1, -7.8], mat: M.woodEdge },
@@ -232,7 +253,7 @@
         const out = [];
         /* two holders: one pair of cells inside the box, one single cell on the tub floor */
         const holders = [
-          { x: -12.0, y: FLOOR, z: 4.6, cells: [3.85, 5.35] },
+          { x: -12.0, y: FLOOR, z: 3.75, cells: [3.0, 4.5] },
           { x: -11.0, y: 0.5, z: 8.7, cells: [8.7] }
         ];
         holders.forEach(h => {
@@ -277,8 +298,8 @@
           /* the printed band on the wrapper */
           out.push({ shape: 'cyl', r: 0.925, h: 1.1, seg: 28, rot: [0, 0, 90], at: [x - 0.9, y, z], mat: M.whitePl });
         };
-        cell(-12.0, FLOOR + 1.27, 3.85, M.cellGreen, M.cellCap);
-        cell(-12.0, FLOOR + 1.27, 5.35, M.cellGreen, M.cellCap);
+        cell(-12.0, FLOOR + 1.27, 3.0, M.cellGreen, M.cellCap);
+        cell(-12.0, FLOOR + 1.27, 4.5, M.cellGreen, M.cellCap);
         cell(-11.0, 0.5 + 1.27, 8.7, M.cellPurple, M.cellCap);
         return out;
       })()
@@ -309,6 +330,13 @@
         out.push({ shape: 'lathe', profile: [[0, -0.6], [1.5, -0.6], [1.56, -0.5], [1.56, 0.42], [1.5, 0.52], [0, 0.52]], seg: 32, at: [0, 0, 0], mat: M.glossBlk });
         out.push({ shape: 'cyl', r: 1.3, h: 0.04, seg: 32, at: [0, 0, 0.53], mat: M.whitePl });
         out.push({ shape: 'tube', ro: 1.36, ri: 1.3, h: 0.08, seg: 32, at: [0, 0, 0.53], mat: M.blackPl });
+        /* the sticker: a block of fine print and a small mark, as on a real 5 V fan */
+        out.push({ shape: 'rbox', size: [1.42, 0.05, 0.02], r: 0.008, seg: 1, at: [-0.12, 0.30, 0.552], mat: M.labelInk });
+        out.push({ shape: 'rbox', size: [1.12, 0.05, 0.02], r: 0.008, seg: 1, at: [-0.27, 0.14, 0.552], mat: M.labelInk });
+        out.push({ shape: 'rbox', size: [0.92, 0.05, 0.02], r: 0.008, seg: 1, at: [-0.37, -0.02, 0.552], mat: M.labelInk });
+        out.push({ shape: 'rbox', size: [0.66, 0.05, 0.02], r: 0.008, seg: 1, at: [-0.50, -0.18, 0.552], mat: M.labelInk });
+        out.push({ shape: 'cyl', r: 0.17, h: 0.02, seg: 18, at: [0.62, -0.06, 0.552], mat: M.labelInk });
+        out.push({ shape: 'rbox', size: [0.36, 0.05, 0.02], r: 0.008, seg: 1, at: [0.62, -0.36, 0.552], mat: M.labelInk });
         /* seven blades with real twist and camber */
         for (let k = 0; k < 7; k++) {
           out.push({ shape: 'blade', r0: 1.42, r1: 3.48, chord0: 0.74, chord1: 1.12, pitch0: 52, pitch1: 20,
@@ -408,8 +436,10 @@
       id: 'dht22',
       name: 'DHT22 sensor',
       mat: M.sensorW,
-      at: [3.5, 10.4, 13.45], rot: [0, 0, 0], explode: [-0.8, 0.5, 0.85], dist: 34,
+      at: [3.5, 10.4, 13.5], rot: [0, 0, 0], explode: [-0.8, 0.5, 0.85], dist: 34,
       pieces: [
+        /* the collar that seats the housing on the wall, so it sits tight instead of hovering */
+        { shape: 'rbox', size: [4.6, 2.95, 0.1], r: 0.2, seg: 3, at: [0, 0, -0.45], mat: M.labelInk },
         /* the white housing: a frame around the vent, so the slots are real openings */
         { shape: 'rbox', size: [4.2, 0.52, 1.0], r: 0.18, seg: 3, at: [0, 1.04, 0], mat: M.sensorW },
         { shape: 'rbox', size: [4.2, 0.62, 1.0], r: 0.18, seg: 3, at: [0, -0.99, 0], mat: M.sensorW },
@@ -498,8 +528,8 @@
         w(M.wireGrey, [[-13.2, 2.2, -1.2], [-15.4, 6.0, -2.2], [-17.8, 13.0, -2.8], [-19.6, 11.4, -3.0], [-20.2, 10.2, -3.0]]);
         w(M.wireWhite, [[-13.2, 2.2, -1.4], [-15.6, 6.2, -2.6], [-18.0, 13.4, -3.2], [-19.8, 11.8, -3.4], [-20.2, 10.8, -3.4]]);
         /* the battery and the radio */
-        w(M.wireRed, [[-12.0, 2.4, 4.4], [-12.6, 3.4, 3.2], [-13.4, 3.0, 2.2], [-13.6, 2.2, 1.6]]);
-        w(M.wireBlack, [[-12.0, 2.4, 5.9], [-12.8, 3.2, 4.6], [-13.6, 2.6, 3.0], [-13.6, 2.1, 2.1]]);
+        w(M.wireRed, [[-12.0, 2.4, 3.6], [-12.6, 3.4, 3.2], [-13.4, 3.0, 2.2], [-13.6, 2.2, 1.6]]);
+        w(M.wireBlack, [[-12.0, 2.4, 5.1], [-12.8, 3.2, 4.6], [-13.6, 2.6, 3.0], [-13.6, 2.1, 2.1]]);
         w(M.wireBrown, [[-11.0, 1.9, 8.7], [-11.4, 2.8, 7.6], [-12.4, 3.0, 6.2], [-13.2, 2.2, 4.6]]);
         w(M.wireGreen, [[-3.6, 1.6, 5.5], [-4.6, 2.6, 4.0], [-6.6, 3.2, 1.6], [-8.6, 2.4, 0.4]]);
         w(M.wireOrange, [[-3.6, 1.6, 5.2], [-4.8, 2.8, 3.6], [-7.0, 3.4, 1.2], [-9.0, 2.4, 0.0]]);
@@ -517,7 +547,7 @@
     name: 'StoreSense prototype',
     units: 'cm',
     materials: M,
-    camera: { target: [0, 9, 0], yaw: 8, pitch: 34 },
+    camera: { target: [0, 9, 0], yaw: 10, pitch: 36 },
     parts: PARTS
   };
 })();

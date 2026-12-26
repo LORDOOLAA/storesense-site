@@ -126,25 +126,28 @@ built.forEach(({ part, geometry }) => {
     let matIndex = materialIndex.get(m);
     if (matIndex == null) {
       const opacity = m.opacity == null ? 1 : m.opacity;
+      /* a clear shell gets its sheen from a shader in the viewer, which a plain glTF material
+         cannot carry; the export lifts its alpha so the tub still reads in Blender or SketchUp */
+      const alpha = m.fresnel && m.shellOpacity != null ? m.shellOpacity : opacity;
       const base = rgba(m.color || '#cccccc');
       const material = {
         name: `m_${materials.length}_${(m.color || 'cccccc').replace('#', '')}`,
         pbrMetallicRoughness: {
-          baseColorFactor: [base[0], base[1], base[2], opacity],
+          baseColorFactor: [base[0], base[1], base[2], alpha],
           metallicFactor: m.metalness == null ? 0 : m.metalness,
           roughnessFactor: m.roughness == null ? 0.8 : m.roughness
         }
       };
       if (m.map === 'wood' && woodTextureIndex >= 0) {
         material.pbrMetallicRoughness.baseColorTexture = { index: woodTextureIndex };
-        /* the texture carries the grain; the factor keeps the tint it had in the viewer */
-        material.pbrMetallicRoughness.baseColorFactor = [1, 1, 1, opacity];
+        /* the texture carries the grain; the factor keeps the tint the panel had in the viewer */
+        material.pbrMetallicRoughness.baseColorFactor = [base[0], base[1], base[2], alpha];
       }
       if (m.emissive) {
         const e = rgba(m.emissive);
         material.emissiveFactor = [e[0], e[1], e[2]];
       }
-      if (opacity < 1) { material.alphaMode = 'BLEND'; material.doubleSided = true; }
+      if (alpha < 1) { material.alphaMode = 'BLEND'; material.doubleSided = true; }
       if (m.transmission > 0) { material.alphaMode = 'BLEND'; material.doubleSided = true; }
       materials.push(material);
       matIndex = materials.length - 1;
@@ -241,7 +244,7 @@ built.forEach(({ part, geometry }) => {
       const lines = ['', `newmtl ${name}`, `Kd ${col[0].toFixed(4)} ${col[1].toFixed(4)} ${col[2].toFixed(4)}`,
         'Ka 0.0000 0.0000 0.0000', 'Ks 0.1200 0.1200 0.1200',
         `Ns ${Math.round((1 - (m.roughness == null ? 0.8 : m.roughness)) * 400)}`,
-        `d ${(m.opacity == null ? 1 : m.opacity).toFixed(3)}`, 'illum 2'];
+        `d ${(m.fresnel && m.shellOpacity != null ? m.shellOpacity : (m.opacity == null ? 1 : m.opacity)).toFixed(3)}`, 'illum 2'];
       if (m.map === 'wood') lines.push('map_Kd wood.png');
       mtl.push(...lines);
     }
