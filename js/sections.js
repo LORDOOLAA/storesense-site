@@ -59,7 +59,7 @@ function wiring() {
 function pinmap3d() {
   return `<section class="block wide rv pm-block">
     <h3>Pin map</h3>
-    <p>The STM32F411 sits at the centre. Around it are the nine parts it drives or reads, each one the component itself, photographed and set down beside the board. One curved line leaves every pin the firmware uses. Hover or tap a pin, a line or a label to follow that pin to its part. Click to hold it.</p>
+    <p>The STM32F411 sits at the centre. Around it are the nine parts it drives or reads, each one the component itself, set down beside the board. One curved line leaves every pin the firmware uses. Hover or tap a pin, a line or a label to follow that pin to its part. Click to hold it.</p>
     <figure class="pm-fig">
       <div class="pm-stage" data-pinmap>
         <canvas class="pm-canvas" role="img" aria-label="Pin map: the STM32F411 Black Pill at the centre with ten pins in use, each wired to the part it serves, shown as the real component"></canvas>
@@ -149,7 +149,7 @@ function methods() {
   + block(head('Features and classes', 'The classifier was given the temperature and humidity readings. Each row belonged to one of three classes, Normal, Warning or Critical, defined from temperature and humidity.'))
   + block(head('Classifier and split', `A Random Forest was trained on ${train} rows. The remaining ${M.testRows} rows were held out from training and used for testing.`))
   + block(head('Metrics', 'Accuracy, macro F1, per-class precision and recall, and the confusion matrix were computed on the held-out rows.'))
-  + block(head('Environment', 'The model ran on an STM32F411 Black Pill. An ESP-01S sent readings over MQTT to ThingsBoard.'))
+  + block(head('Environment', 'The model ran on an STM32F411 Black Pill. The board passed its readings to the HC-05, which carried them to the dashboard.'))
   + block(panel('fig-dashboard.png', 552, 528, 'The StoreSense dashboard screen, showing indoor and outdoor readings.'));
 }
 function flowChart() {

@@ -41,7 +41,7 @@ const CLEAN_WHITE = { 'media/parts/fan5v.png': true, 'media/parts/buzzer.png': t
 const ART = {
   dht22: { file: 'media/parts/dht22.png', box: [0.80, 2.05] },
   dht11: { file: 'media/parts/dht11.png', box: [0.76, 1.90] },
-  esp: { file: 'media/parts/esp01s.png', box: [1.10, 1.04] },
+  esp: { file: 'media/parts/hc05.png', box: [1.58, 0.66] },
   fan: { file: 'media/parts/fan5v.png', box: [1.40, 1.26] },
   buzzer: { file: 'media/parts/buzzer.png', box: [0.76, 0.96] },
   button: { file: 'media/parts/switch.png', box: [0.96, 0.92] },
@@ -599,7 +599,7 @@ function mount(stage, model) {
 
   /* At the narrow width the ring closes up: the radio is pushed a little further out so its card
      never touches the fan's. */
-  const NUDGE_N = { esp: 1.14 };
+  const NUDGE_N = { esp: 1.26 };
   const placeRing = (rg, narrow) => {
     model.forEach(md => {
       const a = (SPOT[md.id] != null ? SPOT[md.id] : 0) * Math.PI / 180;
