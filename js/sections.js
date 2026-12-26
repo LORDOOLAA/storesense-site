@@ -178,6 +178,35 @@ const CODE_PARTS = [
   ['Score the test set', 'ypred = model.predict(te[FEATURES])', 'if __name__'],
   ['Export to C', 'def cf(', 'def main('],
 ];
+
+/* What each part actually produced, from one run of data/train_model.py on
+   datasets/synthetic (python3 data/train_model.py --data datasets/synthetic --out out
+   --allow-synthetic). 'p' is a line the run printed, verbatim; 'v' is a value from the
+   same run for a part that prints nothing on its own, and is marked as such on screen. */
+const CODE_OUT = [
+  [['p', 'Loaded 1200 rows from 12 files, 1200 usable (sensor faults removed).']],
+  [['v', 'Normal 455   Warning 363   Critical 382   (1,200 rows)'],
+   ['v', '0 rows disagree with the label stored in the file']],
+  [['p', 'Split by session: train 800 rows (8 sessions), val 200 (2), test 200 (2)'],
+   ['p', "   train {'Normal': 305, 'Warning': 225, 'Critical': 270}"],
+   ['p', "   val {'Normal': 64, 'Warning': 74, 'Critical': 62}"],
+   ['p', "   test {'Normal': 86, 'Warning': 64, 'Critical': 50}"],
+   ['v', 'train D01 D02 D04 D05 D07 D08 D09 D11  ·  val D03 D06  ·  test D10 D12']],
+  [['p', 'Chosen on validation: n_estimators=20, max_depth=4, validation macro-F1=0.971, nodes=412']],
+  [['p', 'TEST accuracy 0.9650  (target >= 0.80)   session-grouped CV mean 0.9537'],
+   ['p', ''],
+   ['p', '              precision    recall  f1-score   support'],
+   ['p', ''],
+   ['p', '      Normal       1.00      0.94      0.97        86'],
+   ['p', '     Warning       0.93      0.97      0.95        64'],
+   ['p', '    Critical       0.96      1.00      0.98        50'],
+   ['p', ''],
+   ['p', '    accuracy                           0.96       200'],
+   ['p', '   macro avg       0.96      0.97      0.97       200'],
+   ['p', 'weighted avg       0.97      0.96      0.97       200']],
+  [['p', 'Exported C header: firmware/Core/Inc/rf_model_data.h  (20 trees, 412 nodes, about 8.4 KB flash)'],
+   ['v', '18,831 bytes, 11 lines in the header']],
+];
 function codePanel() {
   const tabs = CODE_PARTS.map((p, i) => `<button data-tab="${i}"${i === 0 ? ' aria-pressed="true"' : ''}>${p[0]}</button>`).join('')
     + `<button data-tab="${CODE_PARTS.length}">Whole file</button>`;
@@ -188,6 +217,7 @@ function codePanel() {
       <div class="tabs" data-tabs>${tabs}</div>
       <p class="codepanel-note">Every session CSV the device writes is read into one table. Rows from a failed sensor are dropped, whole sessions are split so the test sessions are never seen in training, and the settings are chosen on the validation set only.</p>
       <div class="code" data-code="data/train_model.py"><pre>Loading the training script…</pre></div>
+      <div class="code-out" data-output aria-live="polite"></div>
     </div>
     <div class="codepanel-col">
       <p class="eyebrow">In plain words</p>
@@ -199,6 +229,16 @@ function codePanel() {
 function mountCode(root) {
   const box = root.querySelector('[data-code]'), bar = root.querySelector('[data-tabs]');
   if (!box || !bar) return;
+  const out = root.querySelector('[data-output]');
+  const paintOut = i => {
+    if (!out) return;
+    const rows = i < CODE_OUT.length ? CODE_OUT[i] : [['p', 'The whole file prints what the six parts print.']];
+    const hasV = rows.some(r => r[0] === 'v');
+    out.innerHTML = '<p class="out-head"><span>output</span>'
+      + (hasV ? '<em>a value from the run, not a printed line</em>' : '')
+      + '</p><pre>' + rows.map(([k, t]) => `<span class="ol${k === 'v' ? ' ov' : ''}">${esc(t) || ' '}</span>`).join('') + '</pre>';
+    out.scrollTop = 0;
+  };
   let lines = null, current = 0;
   const paint = i => {
     if (!lines) return;
@@ -215,6 +255,7 @@ function mountCode(root) {
     box.innerHTML = '<pre>' + lines.slice(from, to).map((l, k) =>
       `<div class="row"><span class="ln">${from + k + 1}</span><span class="lc">${esc(l) || ' '}</span></div>`).join('') + '</pre>';
     box.scrollTop = 0;
+    paintOut(i);
   };
   bar.addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) paint(+b.dataset.tab); });
   const use = t => { lines = t.replace(/\s+$/, '').split('\n'); paint(current); };
