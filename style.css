@@ -354,7 +354,7 @@ div.train { text-align: center; color: var(--slate); } pre.train { overflow: aut
 .code .row { display: flex; gap: 16px; padding: 0 18px; }
 .code .ln { color: #5f7f70; text-align: right; min-width: 32px; user-select: none; flex: 0 0 auto; }
 .code .lc { white-space: pre; color: #d8e9dd; }
-.code-out { margin-top: 10px; background: #12211c; border-radius: 14px; padding: 12px 18px 14px; height: 190px; overflow: auto; }
+.code-out { margin-top: 10px; background: #12211c; border-radius: 14px; padding: 12px 18px 14px; height: 240px; overflow: auto; }
 .code-out .out-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 0 8px; font: 500 10px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: #6f8d7f; }
 .code-out .out-head em { font: 400 11px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: #7d9a8c; }
 .code-out .out-head em::before { content: '· '; }
@@ -363,7 +363,7 @@ div.train { text-align: center; color: var(--slate); } pre.train { overflow: aut
 .code-out .ov { color: #bfcdc4; }
 .code-out .ov::before { content: '· '; color: #6f8d7f; }
 .codepanel .schem.decide { max-width: 100%; }
-@media (max-width: 900px) { .codepanel { grid-template-columns: minmax(0, 1fr); gap: 32px; } .code-out { height: 198px; padding: 10px 10px 12px; } .code-out pre { font-size: 10.5px; } }
+@media (max-width: 900px) { .codepanel { grid-template-columns: minmax(0, 1fr); gap: 32px; } .code-out { height: 232px; padding: 10px 10px 12px; } .code-out pre { font-size: 10.5px; } .code-out .ol { white-space: pre-wrap; overflow-wrap: anywhere; } }
 
 /* Materials: component photographs */
 .parts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 18px 16px; }
