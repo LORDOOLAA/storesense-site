@@ -485,20 +485,32 @@
       ]
     },
     {
-      id: 'esp01s',
-      name: 'ESP-01S module',
-      mat: M.pcbBlack,
-      at: [-2.6, FLOOR + 0.08, 5.5], rot: [0, 0, 0], explode: [0.4, 0.2, -1], dist: 19,
+      id: 'hc05',
+      name: 'HC-05 Bluetooth module',
+      mat: M.pcbBlue,
+      at: [-2.1, FLOOR + 0.08, 5.5], rot: [0, 0, 0], explode: [0.4, 0.2, -1], dist: 19,
       pieces: [
-        { shape: 'rbox', size: [2.48, 0.16, 1.45], r: 0.05, seg: 2, at: [0, 0, 0], mat: M.pcbBlack },
-        { shape: 'rbox', size: [1.3, 0.28, 1.0], r: 0.05, seg: 2, at: [0.3, 0.2, 0], mat: M.steel },
-        /* the 2x4 header at one end, the antenna trace at the other */
-        { shape: 'rbox', size: [0.52, 0.24, 1.05], r: 0.04, seg: 2, at: [-1.05, 0.19, 0], mat: M.blackPl },
-        ...[-0.38, -0.127, 0.127, 0.38].flatMap(z => [
-          { shape: 'rbox', size: [0.07, 0.62, 0.07], r: 0.012, seg: 1, at: [-1.05, 0.32, z], mat: M.brass },
-          { shape: 'rbox', size: [0.07, 0.3, 0.07], r: 0.012, seg: 1, at: [-1.05, -0.2, z], mat: M.brass }
-        ]),
-        { shape: 'rbox', size: [0.42, 0.03, 0.9], r: 0.01, seg: 1, at: [0.95, 0.09, 0], mat: M.brass }
+        /* the ZS-040 carrier: blue board, 37 x 16 mm */
+        { shape: 'rbox', size: [3.7, 0.16, 1.6], r: 0.06, seg: 3, at: [0, 0, 0], mat: M.pcbBlue },
+        /* the six-pin header along the near short edge, on 2.54 mm pitch */
+        { shape: 'rbox', size: [0.32, 0.2, 1.5], r: 0.04, seg: 2, at: [-1.55, 0.1, 0], mat: M.blackPl },
+        ...[-0.635, -0.381, -0.127, 0.127, 0.381, 0.635].map(z => (
+          { shape: 'rbox', size: [0.07, 0.62, 0.07], r: 0.012, seg: 1, at: [-1.55, -0.28, z], mat: M.brass })),
+        /* the CSR BC417 module in its silver can, standing on the board */
+        { shape: 'rbox', size: [1.5, 0.28, 1.14], r: 0.07, seg: 3, at: [-0.15, 0.22, 0], mat: M.steel },
+        { shape: 'rbox', size: [1.42, 0.03, 1.06], r: 0.02, seg: 1, at: [-0.15, 0.36, 0], mat: M.chrome },
+        /* the passives and the regulator beside the can */
+        { shape: 'rbox', size: [0.4, 0.1, 0.32], r: 0.02, seg: 2, at: [0.75, 0.13, -0.42], mat: M.pcbBlack },
+        { shape: 'cyl', r: 0.09, h: 0.08, seg: 12, at: [0.75, 0.12, 0.05], mat: M.chrome },
+        { shape: 'rbox', size: [0.26, 0.09, 0.18], r: 0.02, seg: 1, at: [0.4, 0.12, 0.5], mat: M.pcbBlack },
+        /* the tiny push button and the status LED */
+        { shape: 'rbox', size: [0.3, 0.12, 0.22], r: 0.03, seg: 2, at: [-1.05, 0.14, 0.5], mat: M.blackPl },
+        { shape: 'cyl', r: 0.05, h: 0.05, seg: 10, at: [-1.05, 0.21, 0.5], mat: M.chrome },
+        { shape: 'cyl', r: 0.07, h: 0.06, seg: 10, at: [-0.62, 0.11, 0.55], mat: M.ledRed },
+        /* the zig-zag trace antenna on the far end, printed on the board */
+        { shape: 'sweep', r: 0.024, seg: 6, samples: 70, mat: M.brass,
+          path: [[1.72, 0.09, -0.5], [1.72, 0.09, 0.5], [1.5, 0.09, 0.5], [1.5, 0.09, -0.5],
+                 [1.28, 0.09, -0.5], [1.28, 0.09, 0.5], [1.06, 0.09, 0.5], [1.06, 0.09, -0.5]] }
       ]
     },
     {

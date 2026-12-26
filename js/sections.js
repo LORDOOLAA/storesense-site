@@ -33,7 +33,7 @@ function idea() {
 const MODULES = [
   { id: 'dht22', name: 'DHT22 indoor', rows: [{ pin: 'PA1', part: 'DHT22 indoor', carries: 'Indoor temperature and humidity data' }] },
   { id: 'dht11', name: 'DHT11 outdoor', rows: [{ pin: 'PA4', part: 'DHT11 outdoor', carries: 'Outdoor temperature and humidity data' }] },
-  { id: 'esp', name: 'ESP-01S Wi-Fi', rows: [{ pin: 'PA9', part: 'ESP-01S RX', carries: 'Serial data to the radio' }, { pin: 'PA10', part: 'ESP-01S TX', carries: 'Serial data from the radio' }] },
+  { id: 'esp', name: 'HC-05 Bluetooth', rows: [{ pin: 'PA9', part: 'HC-05 RX', carries: 'Serial data to the Bluetooth module' }, { pin: 'PA10', part: 'HC-05 TX', carries: 'Serial data from the Bluetooth module' }] },
   { id: 'button', name: 'Override button', rows: [{ pin: 'PA0', part: 'Override button', carries: 'Manual fan override input' }] },
   { id: 'fan', name: 'MOSFET and fan', rows: [{ pin: 'PA8', part: 'MOSFET gate', carries: 'Fan on/off signal' }] },
   { id: 'green', name: 'Green LED', rows: [{ pin: 'PB12', part: 'Green LED', carries: 'Normal lamp' }] },
