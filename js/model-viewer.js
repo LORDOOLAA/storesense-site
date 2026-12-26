@@ -35,6 +35,7 @@ const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PAPER = 0xf1f4f3;
 
 let built = null;
+let gridFloor = null;   /* the studio floor grid, so layout() can keep its weight in frame */
 let open = false, raf = 0, lastFocus = null;
 let explodeTarget = 0, explodeValue = 0, tween = null;
 /* a longer, flatter lens: the near parts stop swelling over the ones behind them,
@@ -236,6 +237,67 @@ function build() {
     scene.add(contact);
   }
 
+  /* the Blender floor grid: a real plane in the scene, so it turns and tilts with the model
+     the way a viewport floor does. Lines are drawn in the fragment shader with fwidth, so a
+     line stays one pixel wide at any zoom, and the fine cells dissolve with distance instead
+     of turning into moire. It is deliberately a shade off the backdrop, not a CAD grid. */
+  const gridGeo = new THREE.PlaneGeometry(420, 420, 1, 1);
+  const gridMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: {
+      uLine: { value: new THREE.Color(0x3f6259) },
+      uAxis: { value: new THREE.Color(0x2b4f46) },
+      uCell: { value: 2.5 },
+      uOpacity: { value: 0.115 },
+      uFineStart: { value: 15.0 },
+      uFineEnd: { value: 40.0 },
+      uFadeStart: { value: 48.0 },
+      uFadeEnd: { value: 112.0 }
+    },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vWorld = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uLine;
+      uniform vec3 uAxis;
+      uniform float uCell, uOpacity, uFineStart, uFineEnd, uFadeStart, uFadeEnd;
+      varying vec3 vWorld;
+      float lines(vec2 p, float cell) {
+        vec2 g = p / cell;
+        vec2 w = max(fwidth(g), vec2(1e-5));
+        vec2 f = abs(fract(g - 0.5) - 0.5) / w;
+        return 1.0 - min(min(f.x, f.y), 1.0);
+      }
+      void main() {
+        vec2 p = vWorld.xz;
+        float d = length(p);
+        float fade = 1.0 - smoothstep(uFadeStart, uFadeEnd, d);
+        if (fade <= 0.001) discard;
+        float fineFade = 1.0 - smoothstep(uFineStart, uFineEnd, d);
+        float fine = lines(p, uCell) * fineFade;
+        float major = lines(p, uCell * 5.0);
+        vec2 w = max(fwidth(p), vec2(1e-5));
+        vec2 a = abs(p) / w;
+        float axis = 1.0 - min(min(a.x, a.y), 1.0);
+        float alpha = (fine * 0.45 + major * 0.7 + axis * 0.95) * fade * uOpacity;
+        if (alpha < 0.002) discard;
+        vec3 col = mix(uLine, uAxis, clamp(axis, 0.0, 1.0));
+        gl_FragColor = vec4(col, alpha);
+      }
+    `
+  });
+  gridFloor = new THREE.Mesh(gridGeo, gridMat);
+  gridFloor.rotation.x = -Math.PI / 2;
+  gridFloor.position.y = -0.05;
+  gridFloor.renderOrder = -1;
+  scene.add(gridFloor);
+
   const group = new THREE.Group();
   scene.add(group);
 
@@ -407,6 +469,18 @@ function layout() {
   narrow = el.stage.clientWidth < 720;
   el.stage.classList.toggle('mv-narrow', narrow);
   d0 = fitDistance(0, w / h) * (narrow ? 1.06 : 1.10);
+  /* the floor grid keeps the same weight in frame at any width: the cell size and the
+     distance fade are tied to how far the camera had to pull back, so a narrow screen
+     does not turn the floor into a denser, darker grid than a wide one */
+  if (gridFloor) {
+    const u = gridFloor.material.uniforms, k = d0 / 58;
+    u.uCell.value = 2.5 * k;
+    u.uFineStart.value = 15 * k;
+    u.uFineEnd.value = 40 * k;
+    u.uFadeStart.value = 48 * k;
+    u.uFadeEnd.value = 112 * k;
+    u.uOpacity.value = narrow ? 0.10 : 0.115;
+  }
   d1 = fitDistance(1, w / h);
   assignSides();
   dirty();
