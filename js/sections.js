@@ -51,26 +51,32 @@ function materials() {
   + block(head('The microcontroller', 'The STM32F411 reads both sensors, runs the Random Forest model and the safety rule, drives the lamps, buzzer and fan, and passes readings to the ESP-01S.'))
   + block(head('Cost') + table(['Item', 'Cost'], D.cost.length ? D.cost : PARTS.map(p => [p[0], 'To be added'])));
 }
+const BUILD = [
+  ['build-01.jpg', 1152, 864, 'Parts laid out for the build'],
+  ['build-02.jpg', 1152, 864, 'Case assembled inside the enclosure'],
+  ['build-03.jpg', 1280, 720, 'Wiring the controller on the breadboard'],
+  ['build-04.jpg', 1152, 864, 'Routing power and signal'],
+  ['build-05.jpg', 1152, 864, 'Fitting the Wi-Fi module'],
+  ['build-06.jpg', 1152, 864, 'Sensor routed through the lid'],
+  ['build-07.jpg', 1152, 864, 'Fan mounted on the enclosure'],
+  ['build-08.jpg', 1152, 864, 'Closed build, every side'],
+  ['build-09.jpg', 1152, 864, 'Sensor feed running to the laptop'],
+  ['build-10.jpg', 1152, 864, 'Live readings on the dashboard'],
+];
 function build() {
   const photos = ['Sensor module wired to the board', 'Buzzer wired on the breadboard', 'Breadboard, controller and laptop', 'Sensor module with its LED lit', 'Editor open beside the running board', 'Breadboard with sensor and buzzer'];
   return `<section class="block wide split rv"><div>${head('Pin map')}${zoom(wiring())}</div><div>${head('The fan circuit', 'The fan starts only in a Critical store, and only when outdoor air is at least 2 °C cooler or 1 g/m³ drier.')}${zoom(fanCircuit())}</div></section>`
   + block(head('Connections') + table(['Pin', 'Part', 'What it carries'], [['PA0', 'Override button', 'Manual fan override input'], ['PA1', 'DHT22 indoor', 'Indoor temperature and humidity data'], ['PA4', 'DHT11 outdoor', 'Outdoor temperature and humidity data'], ['PA8', 'MOSFET gate', 'Fan on/off signal'], ['PA9', 'ESP-01S RX', 'Serial data to the radio'], ['PA10', 'ESP-01S TX', 'Serial data from the radio'], ['PB12', 'Green LED', 'Normal lamp'], ['PB13', 'Yellow LED', 'Warning lamp'], ['PB14', 'Red LED', 'Critical lamp'], ['PB15', 'Buzzer driver', 'Alarm signal']]))
-  + block('<p class="caveat pending">The construction video is still to be added.</p>' + head('Building the prototype') + slot('video', 'media/build.mp4', 'Construction of the prototype'), 'wide')
+  + block(head('Building the prototype') + `<figure class="panel" style="--w:1000px"><div class="panel-frame"><video controls preload="metadata" poster="media/build-poster.jpg" playsinline><source src="media/build.mp4" type="video/mp4">Your browser cannot play this video.</video></div><figcaption>Prototype construction, parts to the finished build (26 seconds).</figcaption></figure>`, 'wide')
+  + block(head('Construction') + `<div class="build-grid">${BUILD.map(([f, w, h, c]) => `<figure class="build"><div class="build-frame"><img src="media/${f}" alt="${c}" width="${w}" height="${h}" loading="lazy"></div><figcaption>${c}</figcaption></figure>`).join('')}</div>`, 'wide')
   + block(head('Prototype photos') + `<div class="photos">${photos.map((c, i) => slot('photo', `media/prototype-0${i + 1}.jpg`, c)).join('')}</div>`, 'wide');
 }
-// Show a file when it exists; otherwise the drawn frame underneath stays.
+// Show the prototype photographs when the file exists; otherwise the drawn frame underneath stays.
 function mountMedia(root) {
-  const got = () => root.querySelector('.pending').remove();
-  root.querySelectorAll('.slot').forEach(s => {
+  root.querySelectorAll('.slot.photo').forEach(s => {
     const box = s.querySelector('.screen'), path = s.querySelector('code').textContent;
-    if (s.classList.contains('photo')) {
-      const img = new Image(); img.alt = s.querySelector('figcaption').firstChild.textContent;
-      img.onload = () => box.append(img); img.src = path; return;
-    }
-    const poster = new Image(), v = document.createElement('video');
-    v.controls = true; v.preload = 'metadata'; v.playsInline = true;
-    poster.alt = ''; poster.onload = () => { v.poster = poster.src; if (!v.isConnected) box.append(poster); }; poster.src = 'media/build-poster.jpg';
-    v.onloadedmetadata = () => { box.append(v); got(); }; v.src = path;
+    const img = new Image(); img.alt = s.querySelector('figcaption').firstChild.textContent;
+    img.onload = () => box.append(img); img.src = path;
   });
 }
 

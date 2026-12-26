@@ -368,3 +368,16 @@ div.train { text-align: center; color: var(--slate); } pre.train { overflow: aut
 /* Model: datasets note */
 .coda { margin: 14px 0 0; font-size: 14px; line-height: 1.6; color: var(--slate); }
 .coda a { color: var(--pine); text-underline-offset: 3px; }
+
+/* Methods: construction video */
+.panel video { display: block; width: 100%; height: auto; background: var(--mist); }
+
+/* Methods: construction gallery */
+.build-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; align-items: start; }
+.build { margin: 0; min-width: 0; }
+.build-frame { border: 1px solid var(--pine-14); border-radius: 18px; background: #fff; padding: 12px; }
+.build-frame img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.build figcaption { display: block; padding-top: 10px; font-size: 12.5px; line-height: 1.4; color: var(--slate); }
+@media (min-width: 560px) { .build-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 860px) { .build-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .build-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
