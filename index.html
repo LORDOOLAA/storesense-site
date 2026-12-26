@@ -62,6 +62,41 @@
     </div>
   </aside>
 
+  <!-- The prototype in three dimensions -->
+  <div class="mv" hidden>
+    <div class="mv-bg" data-mv-close></div>
+    <div class="mv-panel" role="dialog" aria-modal="true" aria-labelledby="mv-title">
+      <header class="mv-top">
+        <div>
+          <p class="eyebrow">Methods · the build</p>
+          <h2 class="mv-title" id="mv-title">The prototype in three dimensions</h2>
+        </div>
+        <button class="mv-close" data-mv-close aria-label="Close the model">Close</button>
+      </header>
+      <div class="mv-stage" data-mv-stage>
+        <div class="mv-view">
+          <canvas class="mv-canvas" data-mv-canvas aria-hidden="true"></canvas>
+          <p class="mv-hint">Drag to orbit · scroll or pinch to zoom</p>
+        </div>
+        <div class="mv-labels" data-mv-labels></div>
+        <svg class="mv-leaders" data-mv-leaders aria-hidden="true"></svg>
+        <div class="mv-fallback" data-mv-fallback hidden>
+          <img src="media/model/model-still.png" width="1400" height="1000" alt="The StoreSense prototype: a clear storage tub with a wooden box inside, a breadboard carrying the STM32F411, a relay module, a battery holder and cells, a fan mounted through the side wall, three LEDs and a buzzer on the front, and a DHT22 and a DHT11 on cables.">
+          <p>The interactive view needs WebGL. The still image shows the assembled prototype, and the model files download below.</p>
+        </div>
+      </div>
+      <footer class="mv-foot">
+        <button class="mv-explode" data-mv-explode aria-pressed="false">Explode the model</button>
+        <p class="mv-count" data-mv-count>18 parts</p>
+        <nav class="mv-dl" aria-label="Model downloads">
+          <a href="media/model/storesense-prototype.glb" download>Blender (.glb)</a>
+          <a href="media/model/storesense-prototype.obj" download>SketchUp (.obj)</a>
+          <a href="media/model/storesense-prototype.mtl" download>Materials (.mtl)</a>
+        </nav>
+      </footer>
+    </div>
+  </div>
+
   <!-- Control dock -->
   <nav class="dock" aria-label="Controls">
     <div class="dock-shell">
@@ -156,6 +191,9 @@ Object.assign(window, { DATA, SERIES });
   <script src="vendor/three.classic.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/pinmap.js"></script>
+  <script src="data/parts.js"></script>
+  <script src="js/parts-geometry.js"></script>
+  <script src="js/model-viewer.js"></script>
   <script src="data/train_model.js"></script>
   <script src="js/sections.js"></script>
   <script src="js/app.js"></script>

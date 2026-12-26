@@ -102,6 +102,20 @@ const BUILD = [
   ['build-09.jpg', 1152, 864, 'Sensor feed running to the laptop'],
   ['build-10.jpg', 1152, 864, 'Live readings on the dashboard'],
 ];
+/* The built prototype as a model. The button opens the overlay viewer, which draws the same part
+   spec the .glb and .obj in media/model are exported from. */
+function model3d() {
+  return `<section class="block wide rv mv-block">
+    <h3>The prototype in three dimensions</h3>
+    <p>The build from the photographs above, modelled part by part: the tub and its lid, the wooden box, the breadboard and everything on it, the fan through the side wall, the buzzer and three LEDs on the front, both sensors, and the wiring. Open the model to turn it, zoom it, and pull it apart.</p>
+    <figure class="mv-teaser">
+      <img src="media/model/model-still.png" width="1400" height="1000" alt="The StoreSense prototype in three dimensions: a clear tub with a wooden box inside, a breadboard carrying the STM32F411, a relay module, a battery holder and cells, a fan through the side wall, three LEDs and a buzzer on the front, and two sensors on cables." loading="lazy">
+      <button class="mv-teaser-open" data-model-open>Open the 3D model</button>
+      <figcaption><span>${(window.STORESENSE_PARTS ? window.STORESENSE_PARTS.parts.length : 18)} parts, drawn from one part spec</span><b>glb · obj</b></figcaption>
+    </figure>
+    <p class="mv-files"><a href="media/model/storesense-prototype.glb" download>Blender, glTF binary (.glb)</a><a href="media/model/storesense-prototype.obj" download>SketchUp, Wavefront (.obj)</a><a href="media/model/storesense-prototype.mtl" download>Materials (.mtl)</a></p>
+  </section>`;
+}
 function build() {
   const photos = ['Sensor module wired to the board', 'Buzzer wired on the breadboard', 'Breadboard, controller and laptop', 'Sensor module with its LED lit', 'Editor open beside the running board', 'Breadboard with sensor and buzzer'];
   return pinmap3d()
@@ -109,7 +123,8 @@ function build() {
   + block(head('Connections') + table(['Pin', 'Part', 'What it carries'], CONN))
   + block(head('Building the prototype') + `<figure class="panel" style="--w:1000px"><div class="panel-frame"><video controls preload="metadata" poster="media/build-poster.jpg" playsinline><source src="media/build.mp4" type="video/mp4">Your browser cannot play this video.</video></div><figcaption>Prototype construction, parts to the finished build (26 seconds).</figcaption></figure>`, 'wide')
   + block(head('Construction') + `<div class="build-grid">${BUILD.map(([f, w, h, c]) => `<figure class="build"><div class="build-frame"><img src="media/${f}" alt="${c}" width="${w}" height="${h}" loading="lazy"></div><figcaption>${c}</figcaption></figure>`).join('')}</div>`, 'wide')
-  + block(head('Prototype photos') + `<div class="photos">${photos.map((c, i) => slot('photo', `media/prototype-0${i + 1}.jpg`, c)).join('')}</div>`, 'wide');
+  + block(head('Prototype photos') + `<div class="photos">${photos.map((c, i) => slot('photo', `media/prototype-0${i + 1}.jpg`, c)).join('')}</div>`, 'wide')
+  + model3d();
 }
 // Show the prototype photographs when the file exists; otherwise the drawn frame underneath stays.
 function mountMedia(root) {

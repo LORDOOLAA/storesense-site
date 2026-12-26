@@ -174,6 +174,35 @@ function mount(stage, model) {
   const anchors = {};
   const order = Object.keys(SPOT);
 
+  /* The nine parts come from data/parts.js through js/parts-geometry.js, the same spec the
+     three-dimensional model and its .glb are built from, so the two views cannot diverge.
+     Each one is scaled to sit inside the ring and centred on its own middle. */
+  const SPEC = window.STORESENSE_PARTS, PG = window.PartsGeometry;
+  const SPEC_ID = { green: 'led-green', yellow: 'led-yellow', red: 'led-red', buzzer: 'buzzer', fan: 'fan', esp: 'esp01s', dht11: 'dht11', dht22: 'dht22', button: 'button' };
+
+  function partObject(id, target) {
+    const part = SPEC && SPEC.parts.find(p => p.id === SPEC_ID[id]);
+    if (!part || !PG) return null;
+    const geo = PG.build(part);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(geo.positions, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(geo.normals, 3));
+    geometry.setIndex(new THREE.BufferAttribute(geo.indices, 1));
+    geometry.translate(-geo.center[0], -geo.center[1], -geo.center[2]);
+    const opacity = part.opacity == null ? 1 : part.opacity;
+    const material = mat(part.color, {
+      roughness: part.roughness == null ? .8 : part.roughness,
+      metalness: part.metalness == null ? 0 : part.metalness,
+      transparent: opacity < 1,
+      opacity
+    });
+    const mesh = new THREE.Mesh(geometry, material);
+    const size = Math.max(geo.max[0] - geo.min[0], geo.max[1] - geo.min[1], geo.max[2] - geo.min[2]) || 1;
+    const s = target / size;
+    mesh.scale.setScalar(s);
+    return { mesh, height: (geo.max[1] - geo.min[1]) * s, base: s };
+  }
+
   model.forEach((md, k) => {
     const deg = SPOT[md.id] != null ? SPOT[md.id] : -180 + (k / model.length) * 360;
     const a = deg * Math.PI / 180;
@@ -182,29 +211,16 @@ function mount(stage, model) {
     g.position.set(x, 0, z);
     g.rotation.y = Math.atan2(-x, -z) * 0.55;
 
-    const wide = md.rows.length > 1 ? 1.05 : 0.86;
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(wide, 0.34, 0.46), mNode);
-    shell.position.y = 0.28;
+    const target = md.rows.length > 1 ? 0.8 : 0.7;
+    const obj = partObject(md.id, target);
+    const shell = obj ? obj.mesh : new THREE.Mesh(new THREE.BoxGeometry(target, 0.34, 0.46), mNode);
+    shell.position.y = obj ? obj.height / 2 : 0.17;
     shell.userData.mod = md.id;
     g.add(shell);
-    const outline = new THREE.LineSegments(new THREE.EdgesGeometry(shell.geometry), mEdge);
-    outline.position.copy(shell.position);
-    g.add(outline);
-
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(wide - 0.07, 0.05, 0.40), mNodeTop);
-    cap.position.y = 0.475;
-    g.add(cap);
-
-    // two legs down to the plane, so the part reads as standing on the bench
-    [-1, 1].forEach(s => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.24, 0.05), mat(C.slate, { roughness: .9 }));
-      leg.position.set(s * (wide / 2 - 0.12), 0.11, 0);
-      g.add(leg);
-    });
 
     group.add(g);
-    nodes[md.id] = { group: g, shell, cap, md, deg };
-    anchors[md.id] = new THREE.Vector3(x, 0.4, z);
+    nodes[md.id] = { group: g, shell, md, deg, base: obj ? obj.base : 1 };
+    anchors[md.id] = new THREE.Vector3(x, obj ? Math.min(0.6, obj.height) : 0.4, z);
   });
 
   /* ---------- one curved arrow per used pin ---------- */
@@ -295,8 +311,12 @@ function mount(stage, model) {
     });
     Object.entries(nodes).forEach(([id, n]) => {
       const on = next && (next.mod ? next.mod === id : nodes[id].md.rows.some(w => w.pin === next.pin));
-      n.cap.material = on ? mGold : mNodeTop;
-      n.shell.material = on ? mNodeHot : mNode;
+      const m = n.shell.material;
+      if (m && m.emissive) {
+        m.emissive.setHex(on ? C.lichen : 0x000000);
+        m.emissiveIntensity = on ? .5 : 0;
+      }
+      n.shell.scale.setScalar(n.base * (on ? 1.12 : 1));
     });
     dirty = true;
   };
