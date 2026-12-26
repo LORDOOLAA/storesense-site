@@ -59,10 +59,10 @@ function wiring() {
 function pinmap3d() {
   return `<section class="block wide rv pm-block">
     <h3>Pin map</h3>
-    <p>The STM32F411 sits at the centre. Around it are the nine parts it drives or reads, and one curved line leaves every pin the firmware uses. Hover or tap a pin, a line or a label to follow that pin to its part. Click to hold it.</p>
+    <p>The STM32F411 sits at the centre. Around it are the nine parts it drives or reads, each one the component itself, photographed and set down beside the board. One curved line leaves every pin the firmware uses. Hover or tap a pin, a line or a label to follow that pin to its part. Click to hold it.</p>
     <figure class="pm-fig">
       <div class="pm-stage" data-pinmap>
-        <canvas class="pm-canvas" role="img" aria-label="Pin map in three dimensions: the STM32F411 Black Pill with ten pins in use, each wired to the part it serves"></canvas>
+        <canvas class="pm-canvas" role="img" aria-label="Pin map: the STM32F411 Black Pill at the centre with ten pins in use, each wired to the part it serves, shown as the real component"></canvas>
         <svg class="pm-leaders" aria-hidden="true"></svg>
         <div class="pm-labels"></div>
         <div class="pm-2d" hidden>${wiring()}</div>

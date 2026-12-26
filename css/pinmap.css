@@ -1,0 +1,22 @@
+/* Methods: the pin map.
+   The parts are the real components, photographed, so the stage needs a little more room than a
+   row of boxes did, and the canvas gets a taller box of its own at narrow widths. */
+
+.pm-stage {
+  --pm-col: clamp(168px, 18%, 206px);
+  --pm-board-h: clamp(330px, 96vw, 430px);
+  height: clamp(480px, 37vw, 570px);
+}
+.pm-stage.pm-narrow { height: auto; }
+.pm-stage.pm-narrow .pm-canvas { height: var(--pm-board-h); }
+
+/* the leader lines sit under the canvas, so a card is never crossed by its own line */
+.pm-leaders path { stroke-width: 1.05; }
+
+/* a card that is lit by a pick gets a light lift; the rest of the scene recedes */
+.pm-lab { backdrop-filter: blur(2px); }
+.pm-lab.on { box-shadow: 0 0 0 2px rgba(194, 212, 67, .45), 0 6px 18px rgba(29, 74, 63, .12); }
+
+@media (max-width: 940px) {
+  .pm-stage { --pm-board-h: clamp(340px, 108vw, 440px); }
+}

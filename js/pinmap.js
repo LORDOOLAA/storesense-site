@@ -1,7 +1,9 @@
 'use strict';
-/* StoreSense — the pin map in three dimensions.
-   The board and the parts it talks to are modelled here. Every label is flat HTML laid over
-   the canvas, so it stays crisp at any width and is placed where it cannot overlap or overflow. */
+/* StoreSense — the pin map, drawn with the real components.
+   The STM32F411 is modelled in three dimensions; every peripheral is the actual component,
+   photographed, cut out and stood in the scene as a card that turns to face the reader, with a
+   soft contact shadow so it sits on the same ground as the board. Every label is flat HTML laid
+   over the canvas, so it stays crisp at any width and is placed where it cannot overlap. */
 (() => {
 const THREE = window.THREE;
 if (!THREE) { window.PinMap = { mount: () => () => {} }; return; }
@@ -18,13 +20,32 @@ const C = {
   frost: 0xf1f4f3, pine: 0x1d4a3f, lichen: 0xc2d443, mist: 0xdfe6e3, slate: 0x6b7a72,
 };
 
-/* Where each part sits around the board, in degrees: 0 is in front of the viewer,
-   90 is the right-hand side, 180 the far side. */
-/* Each part sits on the side of the board its pin is on, so no line has to cross the board
-   to reach it: the pins of the front row reach the front parts, the back row the back parts. */
+/* Where each part sits around the board, in degrees: 0 is in front of the reader,
+   90 is the right-hand side, 180 the far side. Each part sits on the side of the board its pin
+   is on, so no line has to cross the board to reach it. */
 const SPOT = { green: -78, yellow: -52, red: -26, buzzer: 2, fan: 30, esp: 60, dht11: 105, dht22: 180, button: 250 };
-const RING = { rx: 3.0, rz: 2.32 };
-const RING_N = { rx: 2.72, rz: 2.3 };
+const RING = { rx: 3.75, rz: 3.9 };
+const RING_N = { rx: 2.35, rz: 3.85 };
+
+/* The real component for each part, from the cut-out photographs already in the repository.
+   `box` is the space the card may fill, in board units (the board is 3 units long, 53 mm).
+   Sizes keep the parts in proportion to each other: the fan and the sensors are large, the
+   buzzer and the switch are small. */
+const ART = {
+  dht22: { file: 'media/parts/dht22.png', box: [0.80, 2.05] },
+  dht11: { file: 'media/parts/dht11.png', box: [0.76, 1.90] },
+  esp: { file: 'media/parts/esp01s.png', box: [1.10, 1.04] },
+  fan: { file: 'media/parts/fan5v.png', box: [1.40, 1.26] },
+  buzzer: { file: 'media/parts/buzzer.png', box: [0.76, 0.96] },
+  button: { file: 'media/parts/switch.png', box: [0.96, 0.92] },
+};
+/* The fan is driven through a MOSFET module: the pin lands on the driver, so the driver stands
+   beside the fan as a second, smaller card. */
+const SECOND = {
+  fan: { file: 'media/parts/mosfet.png', box: [1.30, 1.22], at: [0.56, 0.42], scale: 0.56 },
+};
+
+const LED_COLOR = { green: 0x2fbf5a, yellow: 0xf2c018, red: 0xe8402c };
 
 const pinXYZ = name => {
   let i = HEADER_L.indexOf(name), front = true;
@@ -36,6 +57,21 @@ const pinXYZ = name => {
 
 const mat = (color, opts) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: .82, metalness: .08 }, opts || {}));
 const basic = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: opacity == null ? 1 : opacity });
+
+/* A soft elliptical patch used for contact shadows and for the halo behind a lit part. */
+function radialTexture(stops) {
+  const s = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = s;
+  const g = cv.getContext('2d');
+  const rg = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  stops.forEach(([at, col]) => rg.addColorStop(at, col));
+  g.fillStyle = rg;
+  g.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 /* ================================================================== */
 function mount(stage, model) {
@@ -79,10 +115,10 @@ function mount(stage, model) {
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
   const group = new THREE.Group();
   scene.add(group);
-  scene.add(new THREE.AmbientLight(0xffffff, 2.1));
-  const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(3.5, 7, 5.5); scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffffff, 1.0); fill.position.set(-5, 4, -5); scene.add(fill);
-  const rim = new THREE.DirectionalLight(0xffffff, .7); rim.position.set(0, -3, -4); scene.add(rim);
+  scene.add(new THREE.AmbientLight(0xffffff, 2.4));
+  const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(3.5, 7, 5.5); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xffffff, .9); fill.position.set(-5, 4, -5); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffffff, .6); rim.position.set(0, -3, -4); scene.add(rim);
 
   /* ---------- board ---------- */
   const mPcb = mat(C.pcb, { roughness: .7, metalness: .2 });
@@ -92,8 +128,6 @@ function mount(stage, model) {
   const mChip = mat(0x1c2528, { roughness: .5, metalness: .35 });
   const mMetal = mat(C.metal, { roughness: .38, metalness: .8 });
   const mGoldHot = mat(C.lichen, { roughness: .45, metalness: .35 });
-  const mNodeHot = mat(0xffffff, { roughness: .95, metalness: 0 });
-  const mEdge = new THREE.LineBasicMaterial({ color: C.pine, transparent: true, opacity: .85 });
 
   const body = new THREE.Mesh(new THREE.BoxGeometry(B.L, B.T, B.W), mPcb);
   body.position.y = B.T / 2;
@@ -167,94 +201,213 @@ function mount(stage, model) {
     });
   });
 
+  /* ---------- the ground the whole thing sits on ---------- */
+  const shadowTex = radialTexture([
+    [0, 'rgba(12,26,22,.62)'], [.38, 'rgba(12,26,22,.34)'],
+    [.7, 'rgba(12,26,22,.10)'], [1, 'rgba(12,26,22,0)']
+  ]);
+  const glowTex = radialTexture([
+    [0, 'rgba(194,212,67,.55)'], [.45, 'rgba(194,212,67,.26)'],
+    [.78, 'rgba(194,212,67,.07)'], [1, 'rgba(194,212,67,0)']
+  ]);
+  const shadowMat = (opacity, scale) => new THREE.MeshBasicMaterial({
+    map: shadowTex, transparent: true, opacity, depthWrite: false
+  });
+  const shadowGeo = new THREE.PlaneGeometry(1, 1);
+  const addShadow = (x, z, w, d, opacity) => {
+    const m = new THREE.Mesh(shadowGeo, shadowMat(opacity));
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(x, 0.004, z);
+    m.scale.set(w, d, 1);
+    m.renderOrder = -1;
+    group.add(m);
+    return m;
+  };
+  addShadow(0.1, -0.08, 4.6, 2.6, .8);          // the board, lifted a little off the ground
+  addShadow(-0.02, 0.02, 3.2, 1.9, .55);        // its contact patch
+
   /* ---------- the parts around it ---------- */
-  const mNode = mat(C.frost, { roughness: .95, metalness: 0 });
-  const mNodeTop = mat(C.pine, { roughness: .8 });
   const nodes = {};
-  const anchors = {};
-  const order = Object.keys(SPOT);
+  const loaders = new THREE.TextureLoader();
+  const model2 = model.map((md, k) => md);
 
-  /* The nine parts come from data/parts.js through js/parts-geometry.js, the same spec the
-     three-dimensional model and its .glb are built from, so the two views cannot diverge.
-     Each one is scaled to sit inside the ring and centred on its own middle. */
-  const SPEC = window.STORESENSE_PARTS, PG = window.PartsGeometry;
-  const SPEC_ID = { green: 'led-green', yellow: 'led-yellow', red: 'led-red', buzzer: 'buzzer', fan: 'fan', esp: 'esp01s', dht11: 'dht11', dht22: 'dht22', button: 'button' };
-
-  function partObject(id, target) {
-    const part = SPEC && SPEC.parts.find(p => p.id === SPEC_ID[id]);
-    if (!part || !PG) return null;
-    const geo = PG.build(part);
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(geo.positions, 3));
-    geometry.setAttribute('normal', new THREE.BufferAttribute(geo.normals, 3));
-    geometry.setIndex(new THREE.BufferAttribute(geo.indices, 1));
-    geometry.translate(-geo.center[0], -geo.center[1], -geo.center[2]);
-    const opacity = part.opacity == null ? 1 : part.opacity;
-    const material = mat(part.color, {
-      roughness: part.roughness == null ? .8 : part.roughness,
-      metalness: part.metalness == null ? 0 : part.metalness,
-      transparent: opacity < 1,
-      opacity
+  /* A card: the photograph, cropped to its own transparency, standing on the ground and turned
+     to face the reader. It is sized inside `box` at the photograph's own aspect, so nothing is
+     stretched. */
+  function card(file, boxSize, parent) {
+    const g = new THREE.Group();
+    parent.add(g);
+    const material = new THREE.MeshBasicMaterial({
+      transparent: true, alphaTest: .06, depthWrite: true, side: THREE.DoubleSide, toneMapped: false
     });
-    const mesh = new THREE.Mesh(geometry, material);
-    const size = Math.max(geo.max[0] - geo.min[0], geo.max[1] - geo.min[1], geo.max[2] - geo.min[2]) || 1;
-    const s = target / size;
-    mesh.scale.setScalar(s);
-    return { mesh, height: (geo.max[1] - geo.min[1]) * s, base: s };
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+    mesh.userData.part = true;
+    g.add(mesh);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+      map: glowTex, transparent: true, opacity: 0, depthWrite: false, toneMapped: false
+    }));
+    glow.position.z = -0.03;
+    g.add(glow);
+    const out = { group: g, mesh, material, glow, w: 1, h: 1, box: boxSize, ready: false };
+    loaders.load(file, tex => {
+      if (disposed) return;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      material.map = tex;
+      material.needsUpdate = true;
+      const ar = (tex.image.width || 1) / (tex.image.height || 1);
+      let w = boxSize[0], h = w / ar;
+      if (h > boxSize[1]) { h = boxSize[1]; w = h * ar; }
+      out.w = w; out.h = h;
+      mesh.scale.set(w, h, 1);
+      mesh.position.y = h / 2;
+      g.position.y = 0;
+      glow.scale.set(w * 1.7, h * 1.35, 1);
+      glow.position.y = h / 2;
+      out.ready = true;
+      geomDirty = true;
+    }, undefined, () => { out.failed = true; });
+    return out;
   }
 
-  model.forEach((md, k) => {
-    const deg = SPOT[md.id] != null ? SPOT[md.id] : -180 + (k / model.length) * 360;
-    const a = deg * Math.PI / 180;
-    const x = RING.rx * Math.sin(a), z = RING.rz * Math.cos(a);
+  /* The three lamps are drawn as domes: one photograph of six LEDs would misrepresent three. */
+  function led(color, parent) {
     const g = new THREE.Group();
-    g.position.set(x, 0, z);
-    g.rotation.y = Math.atan2(-x, -z) * 0.55;
+    parent.add(g);
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color, emissive: color, emissiveIntensity: .9, roughness: .22, metalness: .05,
+      transparent: true, opacity: .95
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.165, 22, 14, 0, Math.PI * 2, 0, Math.PI / 2), bodyMat);
+    dome.position.y = 0.30;
+    g.add(dome);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.15, 0.13, 22), bodyMat);
+    base.position.y = 0.235;
+    g.add(base);
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.028, 22), mat(0xd6dad6, { metalness: .45, roughness: .45 }));
+    flange.position.y = 0.175;
+    g.add(flange);
+    const legMat = mat(0xb9c0bb, { metalness: .8, roughness: .35 });
+    [-0.06, 0.06].forEach(x => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.16, 6), legMat);
+      leg.position.set(x, 0.09, 0.02);
+      g.add(leg);
+    });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({
+      map: glowTex, color, transparent: true, opacity: .0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+    }));
+    glow.position.set(0, 0.32, 0.12);
+    glow.scale.set(1.05, 1.05, 1);
+    g.add(glow);
+    return { group: g, mat: bodyMat, glow, w: 0.37, h: 0.47, ready: true, led: true };
+  }
 
-    const target = md.rows.length > 1 ? 0.8 : 0.7;
-    const obj = partObject(md.id, target);
-    const shell = obj ? obj.mesh : new THREE.Mesh(new THREE.BoxGeometry(target, 0.34, 0.46), mNode);
-    shell.position.y = obj ? obj.height / 2 : 0.17;
-    shell.userData.mod = md.id;
-    g.add(shell);
+  let disposed = false;
+  let geomDirty = true;
 
+  model.forEach(md => {
+    const deg = SPOT[md.id] != null ? SPOT[md.id] : -180 + (model.indexOf(md) / model.length) * 360;
+    const a = deg * Math.PI / 180;
+    const g = new THREE.Group();
+    g.userData.mod = md.id;
     group.add(g);
-    nodes[md.id] = { group: g, shell, md, deg, base: obj ? obj.base : 1 };
-    anchors[md.id] = new THREE.Vector3(x, obj ? Math.min(0.6, obj.height) : 0.4, z);
+
+    const pieces = [];
+    let anchorY = 0.4;
+    if (LED_COLOR[md.id] != null) {
+      const l = led(LED_COLOR[md.id], g);
+      l.group.userData.mod = md.id;
+      pieces.push(l);
+      anchorY = 0.3;
+    } else {
+      const art = ART[md.id];
+      if (art) {
+        const c = card(art.file, art.box, g);
+        c.mesh.userData.mod = md.id;
+        pieces.push(c);
+        const sec = SECOND[md.id];
+        if (sec) {
+          const s = card(sec.file, sec.box, g);
+          s.mesh.userData.mod = md.id;
+          s.mesh.userData.second = true;
+          pieces.push(s);
+          s.at = sec.at;
+          s.scale = sec.scale;
+        }
+      }
+    }
+    // the second card is placed and sized once its photograph is in
+    const placeSecond = () => {
+      const s = pieces[1];
+      if (!s || !s.ready || s.placed) return;
+      s.placed = true;
+      const [dx, dz] = s.at;
+      s.group.position.set(dx, 0, dz);
+      s.group.scale.setScalar(s.scale);
+      s.group.position.y = 0;
+    };
+    const origGeom = () => { pieces.forEach(p => { if (p.at) placeSecond(); }); };
+    nodes[md.id] = {
+      group: g, pieces, md, deg, anchor: new THREE.Vector3(), base: 1, origGeom,
+      shadow: null
+    };
+    anchorY = anchorY;
   });
 
   /* ---------- one curved arrow per used pin ---------- */
   const arrows = {};
   const tipGeo = new THREE.ConeGeometry(0.075, 0.2, 10);
+
+  const arrowPath = (pin, node) => {
+    const from = pinXYZ(pin);
+    if (!from) return null;
+    const to = node.anchor.clone();
+    const dir = new THREE.Vector3(to.x - from.x, 0, to.z - from.z);
+    if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+    dir.normalize();
+    const start = from.clone().add(new THREE.Vector3(0, 0.02, 0));
+    /* A card turns to face the reader, so the line has to meet its silhouette edge, not a face
+       that happens to point at the board. Measure the approach in the camera's own axes and land
+       the arrowhead on whichever edge it reaches first, so the head stays in sight. */
+    const piece = node.pieces[0];
+    const pw = piece ? piece.w : .7, ph = piece ? piece.h : .5;
+    const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const U = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const approach = new THREE.Vector3(from.x - to.x, from.y - ph * 0.5, from.z - to.z);
+    const ax = approach.dot(R), ay = approach.dot(U);
+    const centre = new THREE.Vector3(to.x, ph * 0.5, to.z);
+    let end;
+    if (Math.abs(ax) * (ph * 0.5) > Math.abs(ay) * (pw * 0.5)) {
+      end = centre.clone().addScaledVector(R, Math.sign(ax) * (pw * 0.5 + 0.08));
+    } else {
+      end = centre.clone().addScaledVector(U, Math.sign(ay) * (ph * 0.5 + 0.08));
+    }
+    end.y = Math.max(0.14, end.y);
+    const mid = start.clone().lerp(end, 0.5);
+    mid.y += 0.50 + start.distanceTo(end) * 0.10;
+    return { curve: new THREE.QuadraticBezierCurve3(start, mid, end) };
+  };
+
   model.forEach(md => {
     md.rows.forEach(w => {
-      const from = pinXYZ(w.pin);
-      if (!from) return;
       const node = nodes[md.id];
-      const to = anchors[md.id].clone();
-      // start just above the pin, end on the near face of the part
-      const start = from.clone().add(new THREE.Vector3(0, 0.02, 0));
-      const flat = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize();
-      const end = to.clone().addScaledVector(flat, -0.42).setY(0.44);
-      const mid = start.clone().lerp(end, 0.5);
-      mid.y += 0.9 + start.distanceTo(end) * 0.14;
-      const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-      const geo = new THREE.TubeGeometry(curve, 26, 0.019, 6, false);
-      const m = basic(C.pine, 0.9);
+      const p = arrowPath(w.pin, node);
+      if (!p) return;
+      const geo = new THREE.TubeGeometry(p.curve, 26, 0.019, 6, false);
+      const m = basic(C.pine, 0.85);
       const mesh = new THREE.Mesh(geo, m);
       mesh.userData.pin = w.pin;
       mesh.userData.mod = md.id;
       group.add(mesh);
-
-      const tan = curve.getTangent(1).normalize();
       const tip = new THREE.Mesh(tipGeo, m);
-      tip.position.copy(end);
-      tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
+      tip.position.copy(p.curve.v2);
+      tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.curve.getTangent(1).normalize());
       tip.userData.pin = w.pin;
       tip.userData.mod = md.id;
       group.add(tip);
-
-      arrows[w.pin] = { mesh, tip, mat: m, md: md.id };
+      arrows[w.pin] = { mesh, tip, mat: m, md: md.id, pin: w.pin };
+      hits.push(mesh, tip);
     });
   });
 
@@ -278,8 +431,9 @@ function mount(stage, model) {
   /* ---------- hit testing ---------- */
   const ray = new THREE.Raycaster();
   const ptr = new THREE.Vector2();
-  model.forEach(md => { hits.push(nodes[md.id].shell); });
-  Object.values(arrows).forEach(a => { hits.push(a.mesh, a.tip); });
+  model.forEach(md => {
+    nodes[md.id].pieces.forEach(p => { if (p.mesh) hits.push(p.mesh); });
+  });
 
   let active = null;     // {pin, mod} or null
   let picked = null;     // what a click keeps
@@ -292,7 +446,7 @@ function mount(stage, model) {
     Object.entries(arrows).forEach(([pin, a]) => {
       const on = !next || (next.pin ? next.pin === pin : next.mod === a.md);
       a.mat.color.setHex(on && next ? C.lichen : C.pine);
-      a.mat.opacity = next ? (on ? 1 : 0.09) : 0.9;
+      a.mat.opacity = next ? (on ? 1 : 0.08) : 0.85;
       a.mesh.scale.setScalar(on && next ? 1.25 : 1);
       a.tip.scale.setScalar(on && next ? 1.25 : 1);
     });
@@ -311,12 +465,17 @@ function mount(stage, model) {
     });
     Object.entries(nodes).forEach(([id, n]) => {
       const on = next && (next.mod ? next.mod === id : nodes[id].md.rows.some(w => w.pin === next.pin));
-      const m = n.shell.material;
-      if (m && m.emissive) {
-        m.emissive.setHex(on ? C.lichen : 0x000000);
-        m.emissiveIntensity = on ? .5 : 0;
-      }
-      n.shell.scale.setScalar(n.base * (on ? 1.12 : 1));
+      const dim = next && !on;
+      n.pieces.forEach(p => {
+        if (p.led) {
+          p.mat.emissiveIntensity = on ? 1.9 : (dim ? .35 : .9);
+          p.glow.material.opacity = on ? .95 : .28;
+        } else {
+          p.material.opacity = dim ? .34 : 1;
+          p.glow.material.opacity = on ? .95 : 0;
+        }
+      });
+      n.group.scale.setScalar(on ? 1.06 : 1);
     });
     dirty = true;
   };
@@ -330,6 +489,7 @@ function mount(stage, model) {
     return { pin: u.pin || null, mod: u.mod || null };
   };
 
+  let down = null;
   const onMove = e => {
     if (e.pointerType === 'touch') return;
     hover = pick(e.clientX, e.clientY);
@@ -348,7 +508,6 @@ function mount(stage, model) {
     setActive(hover || picked || null);
   };
   const onLeave = () => { hover = null; setActive(picked || null); };
-  let down = null;
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointerup', onUp);
@@ -379,11 +538,55 @@ function mount(stage, model) {
   const W2 = () => canvas.clientWidth || stage.clientWidth;
   const H2 = () => canvas.clientHeight || 1;
   const fitPoints = [];
-  Object.values(anchors).forEach(a => {
-    fitPoints.push(a.clone());
-    fitPoints.push(new THREE.Vector3(a.x * 1.19, 0.6, a.z * 1.2));
-  });
-  fitPoints.push(new THREE.Vector3(-B.L / 2 - 0.3, 0.1, 0.5), new THREE.Vector3(B.L / 2 + 0.2, 0.1, -0.5));
+
+  const placeRing = rg => {
+    model.forEach(md => {
+      const a = (SPOT[md.id] != null ? SPOT[md.id] : 0) * Math.PI / 180;
+      const x = rg.rx * Math.sin(a), z = rg.rz * Math.cos(a);
+      nodes[md.id].group.position.set(x, 0, z);
+      nodes[md.id].anchor.set(x, 0, z);
+      if (!nodes[md.id].shadow) {
+        const s = addShadow(x, z, 1, 1, .55);
+        s.userData.part = md.id;
+        nodes[md.id].shadow = s;
+      }
+      nodes[md.id].shadow.position.set(x, 0.005, z);
+    });
+  };
+
+  /* Rebuild everything that depends on a card's size: the arrow ends, the shadows, the framing. */
+  function refresh() {
+    geomDirty = false;
+    model.forEach(md => {
+      const n = nodes[md.id];
+      const p = n.pieces[0];
+      if (!p) return;
+      if (n.origGeom) n.origGeom();
+      const w = p.w * (n.pieces[1] && n.pieces[1].placed ? 1 : 1);
+      if (n.shadow) {
+        const sw = (n.pieces.length > 1 && n.pieces[1].placed ? Math.abs(n.pieces[1].group.position.x) + n.pieces[1].w * n.pieces[1].scale * .5 : w * .5) + w * .35;
+        n.shadow.scale.set(sw * 1.5, Math.min(1.35, w * .95), 1);
+      }
+      n.anchor.y = Math.min(p.h * 0.55, 1.0);
+    });
+    lastW = -1;
+    layout(true);
+  }
+
+  function rebuildArrows() {
+    model.forEach(md => {
+      md.rows.forEach(w => {
+        const a = arrows[w.pin];
+        if (!a) return;
+        const path = arrowPath(w.pin, nodes[md.id]);
+        if (!path) return;
+        a.mesh.geometry.dispose();
+        a.mesh.geometry = new THREE.TubeGeometry(path.curve, 26, 0.019, 6, false);
+        a.tip.position.copy(path.curve.v2);
+        a.tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), path.curve.getTangent(1).normalize());
+      });
+    });
+  }
 
   let lastW = -1;
   function layout(force) {
@@ -394,51 +597,39 @@ function mount(stage, model) {
     const rg = narrow ? RING_N : RING;
     if (rg !== ringUsed) {
       ringUsed = rg;
-      model.forEach(md => {
-        const a = (SPOT[md.id] != null ? SPOT[md.id] : 0) * Math.PI / 180;
-        const x = rg.rx * Math.sin(a), z = rg.rz * Math.cos(a);
-        nodes[md.id].group.position.set(x, 0, z);
-        anchors[md.id].set(x, 0.4, z);
-      });
-      Object.entries(arrows).forEach(([pin, a]) => {
-        const from = pinXYZ(pin); if (!from) return;
-        const to = anchors[a.md].clone();
-        const start = from.clone().add(new THREE.Vector3(0, 0.02, 0));
-        const flat = new THREE.Vector3(to.x - from.x, 0, to.z - from.z).normalize();
-        const end = to.clone().addScaledVector(flat, -0.42).setY(0.44);
-        const mid = start.clone().lerp(end, 0.5);
-        mid.y += 0.9 + start.distanceTo(end) * 0.14;
-        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-        a.mesh.geometry.dispose();
-        a.mesh.geometry = new THREE.TubeGeometry(curve, 26, 0.019, 6, false);
-        const tan = curve.getTangent(1).normalize();
-        a.tip.position.copy(end);
-        a.tip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tan);
-      });
-      fitPoints.length = 0;
-      Object.values(anchors).forEach(an => {
-        fitPoints.push(an.clone());
-        fitPoints.push(new THREE.Vector3(an.x * 1.19, 0.6, an.z * 1.2));
-      });
-      fitPoints.push(new THREE.Vector3(-B.L / 2 - 0.3, 0.1, 0.5), new THREE.Vector3(B.L / 2 + 0.2, 0.1, -0.5));
+      placeRing(rg);
+      geomDirty = true;
     }
     stage.classList.toggle('pm-narrow', narrow);
     stage.classList.toggle('pm-wide', !narrow);
     box.classList.toggle('pm-labels-narrow', narrow);
 
-    // columns, ordered by where each part lands on screen
+    // framing: every card's own footprint, plus the board's ends
     const cw = W2(), ch = H2();
+    camera.fov = narrow ? 26 : 32;
     camera.aspect = cw / ch;
-    // the camera leans over just enough for the ring to fill the frame it is given
-    const rg2 = narrow ? RING_N : RING;
-    const el = Math.asin(Math.min(0.9, Math.max(0.5, (ch / cw) * (rg2.rx / rg2.rz))));
+    camera.updateProjectionMatrix();
+    const el = narrow ? 0.52 : 0.52;
     const dirY = Math.tan(el);
     const colW = narrow ? 0 : Math.max(colL.getBoundingClientRect().width, colR.getBoundingClientRect().width);
-    const fillX = narrow ? 0.9 : Math.max(0.34, (cw - 2 * colW) / cw) * 0.94;
-    const fillY = narrow ? 0.86 : 0.9;
-    const target = new THREE.Vector3(0, 0.3, 0);
+    const fillX = narrow ? 0.95 : Math.max(0.34, (cw - 2 * colW) / cw) * 0.99;
+    const fillY = narrow ? 0.86 : 0.94;
+    const target = new THREE.Vector3(0, 0.42, 0);
     const dir = new THREE.Vector3(0, dirY, 1).normalize();
-    // closest camera that still holds the whole ring inside the frame
+
+    fitPoints.length = 0;
+    model.forEach(md => {
+      const n = nodes[md.id];
+      const p = n.pieces[0];
+      const w = p ? p.w : .8, h = p ? p.h : .5;
+      const gx = n.group.position.x, gz = n.group.position.z;
+      [[-w / 2, 0], [w / 2, 0], [0, h]].forEach(([dx, y]) => {
+        fitPoints.push(new THREE.Vector3(gx + dx, y, gz + 0.16));
+        fitPoints.push(new THREE.Vector3(gx + dx, y, gz - 0.16));
+      });
+    });
+    fitPoints.push(new THREE.Vector3(-B.L / 2 - 0.3, 0.1, 0.5), new THREE.Vector3(B.L / 2 + 0.2, 0.1, -0.5));
+
     const at = d => {
       camera.position.copy(target).addScaledVector(dir, d);
       camera.lookAt(target);
@@ -452,24 +643,42 @@ function mount(stage, model) {
       }
       return Math.max(mx / fillX, my / fillY);
     };
-    let lo = 2.5, hi = 60;
-    for (let i = 0; i < 26; i++) {
-      const mid = (lo + hi) / 2;
-      if (at(mid) > 1) lo = mid; else hi = mid;
+    const fit = () => {
+      let lo = 2.5, hi = 90;
+      for (let i = 0; i < 26; i++) {
+        const mid = (lo + hi) / 2;
+        if (at(mid) > 1) lo = mid; else hi = mid;
+      }
+      at(hi);
+      return hi;
+    };
+    /* The scene stands taller above the board than below it, so framing on a fixed point wastes
+       half the height. Fit, measure what the frame actually holds, lift the target to the middle
+       of that, and fit again. */
+    let dist = fit();
+    for (let pass = 0; pass < 3; pass++) {
+      let mn = 1e9, mx = -1e9;
+      for (const p of fitPoints) {
+        const v = p.clone().project(camera);
+        if (v.y < mn) mn = v.y;
+        if (v.y > mx) mx = v.y;
+      }
+      const mid = (mn + mx) / 2;
+      if (Math.abs(mid) < 0.004) break;
+      target.y += mid * dist * Math.tan(camera.fov * Math.PI / 360);
+      dist = fit();
     }
-    at(hi);
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     renderer.setSize(cw, ch, false);
 
-    // screen position of each part, used to order and to anchor the leader lines
+    // screen position of each part, used to order the columns
     const sc = {};
-    Object.entries(anchors).forEach(([id, a]) => {
-      const v = a.clone().project(camera);
+    Object.entries(nodes).forEach(([id, n]) => {
+      const v = n.anchor.clone().setY(0.3).project(camera);
       sc[id] = { x: (v.x * .5 + .5) * cw, y: (-v.y * .5 + .5) * ch };
     });
     const left = [], right = [];
-    Object.entries(sc).sort((a, b) => a[1].x - b[1].x).forEach(([id, p], i, arr) => {
-      // the two parts nearest the middle go to whichever column has room
+    Object.entries(sc).sort((a, b) => a[1].x - b[1].x).forEach(([id, p]) => {
       (p.x < cw / 2 ? left : right).push(id);
     });
     while (left.length - right.length > 1) right.push(left.pop());
@@ -480,6 +689,7 @@ function mount(stage, model) {
     left.forEach(id => colL.append(labs[id]));
     right.forEach(id => colR.append(labs[id]));
 
+    rebuildArrows();
     requestAnimationFrame(() => { leaders(); dirty = true; });
   }
 
@@ -498,18 +708,20 @@ function mount(stage, model) {
     const sr = stage.getBoundingClientRect();
     const cw = W2(), ch = H2();
     svg.setAttribute('viewBox', `0 0 ${Math.max(1, sr.width)} ${Math.max(1, sr.height)}`);
-    Object.entries(anchors).forEach(([id, a]) => {
+    Object.entries(nodes).forEach(([id, n]) => {
       const el = labs[id];
       if (!el || !el.offsetParent) return;
       const lr = el.getBoundingClientRect();
-      const v = a.clone().project(camera);
+      const a = n.anchor.clone();
+      a.y = Math.min(n.pieces[0] ? n.pieces[0].h * 0.55 : 0.4, 1.0);
+      const v = a.project(camera);
       const ax = (v.x * .5 + .5) * cw, ay = (-v.y * .5 + .5) * ch;
       const inA = colL.contains(el);
       let sx, sy;
       if (stage.classList.contains('pm-narrow')) { sx = lr.left - sr.left + lr.width / 2; sy = lr.top - sr.top - 3; }
       else if (inA) { sx = lr.right - sr.left + 5; sy = lr.top - sr.top + lr.height / 2; }
       else { sx = lr.left - sr.left - 5; sy = lr.top - sr.top + lr.height / 2; }
-      const mx = inA ? sx + (ax - sx) * .45 : sx + (ax - sx) * .45;
+      const mx = sx + (ax - sx) * .45;
       const my = stage.classList.contains('pm-narrow') ? sy + (ay - sy) * .5 : sy;
       lines[id].setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${ax.toFixed(1)} ${ay.toFixed(1)}`);
       dots[id].setAttribute('cx', ax.toFixed(1));
@@ -518,7 +730,7 @@ function mount(stage, model) {
   }
 
   /* ---------- frame loop ---------- */
-  let raf = 0, last = 0, live = true;
+  let raf = 0, live = true;
   const io = new IntersectionObserver(en => { live = en[0].isIntersecting; }, { rootMargin: '200px' });
   io.observe(stage);
   const ro = new ResizeObserver(() => { layout(false); });
@@ -527,24 +739,36 @@ function mount(stage, model) {
   canvas.addEventListener('webglcontextlost', onLost);
 
   const t0 = performance.now();
+  const camDir = new THREE.Vector3();
   function frame(now) {
     raf = requestAnimationFrame(frame);
-    if (!live || document.hidden) { last = now; return; }
+    if (!live || document.hidden) return;
     const t = (now - t0) / 1000;
     // the scene holds still while a path is picked out, so the part under the pointer stays there
     if (!reduce && !active) {
-      group.rotation.y = Math.sin(t * 0.24) * 0.038;
-      group.position.y = Math.sin(t * 0.44) * 0.01;
+      group.rotation.y = Math.sin(t * 0.20) * 0.022;
+      group.position.y = Math.sin(t * 0.44) * 0.008;
     }
+    if (geomDirty) refresh();
+    // each card stands upright and turns to face the reader
+    camera.getWorldDirection(camDir);
+    Object.values(nodes).forEach(n => {
+      const g = n.group;
+      const wx = g.position.x + group.position.x, wz = g.position.z + group.position.z;
+      g.rotation.y = Math.atan2(camera.position.x - wx, camera.position.z - wz);
+      if (n.shadow) n.shadow.position.set(g.position.x, 0.005, g.position.z);
+    });
     renderer.render(scene, camera);
     if (!reduce || dirty) { leaders(); dirty = false; }
   }
 
+  placeRing(RING);
   layout(true);
   setActive(null);
   raf = requestAnimationFrame(frame);
 
   return () => {
+    disposed = true;
     cancelAnimationFrame(raf);
     io.disconnect(); ro.disconnect();
     canvas.removeEventListener('pointermove', onMove);
@@ -555,7 +779,13 @@ function mount(stage, model) {
     box.removeEventListener('pointerover', labEnter);
     box.removeEventListener('pointerout', labLeave);
     box.removeEventListener('click', labClick);
-    scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+    scene.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) {
+        if (o.material.map) o.material.map.dispose();
+        o.material.dispose();
+      }
+    });
     renderer.dispose();
   };
 }
